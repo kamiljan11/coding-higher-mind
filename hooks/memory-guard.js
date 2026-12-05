@@ -14,7 +14,7 @@ const HOOK = 'memory-guard';
 // 2026-11-28 (film gap 1c): the pattern only knew the Windows vault `~/.claude/memory`; on the laptop the vault is
 // ~/Obsidian/MAIN, so the hook passed every rewrite there (exit 0, no log entry) since the move 2026-10-04.
 // Both spellings now, plus `Claude Chats` (its _Index.md lost 341 of 357 rows on 2026-08-24).
-const PROTECTED_DIR_RX = /(^|[\\/])(obs[iy]dian[\\/]main[\\/](claude memory|log|claude code sessions|claude chats|agent memory)|\.claude[\\/](projects[\\/][^\\/]+[\\/]memory|logs))([\\/]|$)/i;
+const PROTECTED_DIR_RX = /(^|[\\/])((?:memory-vault|obsidian)[\\/]main[\\/](claude memory|log|claude code sessions|claude chats|agent memory)|\.claude[\\/](projects[\\/][^\\/]+[\\/]memory|logs))([\\/]|$)/i;
 // Coverage that never blocked before (laptop spelling, Claude Chats) starts in OBSERVE (ADR-0008, ADR-0016): log
 // would_block, exit 0. Enforce after the 7-day review (2026-12-05) on the numbers in gates.jsonl. The old pattern
 // (Windows `memory-vault`, ~/.claude memory/logs) keeps enforcing as before.

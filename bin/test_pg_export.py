@@ -4,6 +4,7 @@ Uzycie: python3 ~/.claude/bin/test_pg_export.py  (exit 0 = wszystkie OK). 0 toke
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -358,6 +359,17 @@ with tempfile.TemporaryDirectory() as td:
     r2 = subprocess.run([sys.executable, os.path.join(HERE, "pg-export-public.py"), "--out", os.path.join(td, "out2"), "--check-only"],
                         capture_output=True, text=True, check=False, env={**os.environ, "PATH": nogit})
     check("brak binarki git + niepusty --out = exit 2", r2.returncode == 2, f"rc={r2.returncode} {r2.stdout[-200:]}{r2.stderr[-200:]}")
+
+# memory-guard po substytucji: sciezka egzekwowana (ENFORCED) musi przechodzic takze wczesniejszy filtr PROTECTED,
+# inaczej hook w publicznej kopii konczy exit 0 przed blokada (coding-higher-mind#41).
+with open(os.path.join(HERE, "..", "hooks", "memory-guard.js"), encoding="utf-8") as _f:
+    _mg, _ = exp.substitute(_f.read())
+_rx = {m.group(1): re.compile(m.group(2), re.IGNORECASE) for m in re.finditer(r"const (PROTECTED_DIR_RX|ENFORCED_DIR_RX) = /(.+)/i;", _mg)}
+_p, _ = exp.substitute(os.path.join("tmp", "memory-vault", "MAIN", "Claude Memory", "Notes for Claude.md"))
+check("memory-guard w eksporcie: oba wzorce wyciagniete", set(_rx) == {"PROTECTED_DIR_RX", "ENFORCED_DIR_RX"}, repr(list(_rx)))
+check("memory-guard w eksporcie: sciezka pamieci po substytucji pasuje do ENFORCED i PROTECTED",
+      len(_rx) == 2 and all(r.search(_p) for r in _rx.values()), f"{_p} :: {[(k, bool(r.search(_p))) for k, r in _rx.items()]}")
+check("memory-guard w eksporcie: brak prywatnej pisowni vaulta", "memory-vault" not in _mg.lower() and "(?:memory-vault|obsidian)" not in _mg, "")
 
 print("TESTY: " + ("wszystkie OK" if not FAILS else f"{len(FAILS)} FAIL"))
 sys.exit(1 if FAILS else 0)

@@ -24,7 +24,7 @@ hooki `~/.claude`, nie jest potwierdzone.
    `ALLOW_SHRINK=<powod>` (powod w logu). Regula pokrycia tylko dla `_Index.md`: 17 z 33 plikow *Index* to huby kuratorskie.
 3. `hooks/guard_health.py` 6c3: tygodniowo `rebuild-index --check` na `~/Obsidian/MAIN/*/_Index.md` — lapie zapisy, ktorych
    hook nie widzi (Cowork, Bash). WARN, nie RED.
-4. `memory-guard`: wzorzec `obs[iy]dian` + `Claude Chats` + log (`MEMORY_REWRITE`). Nowe pokrycie startuje w observe
+4. `memory-guard`: wzorzec `(?:memory-vault|obsidian)` + `Claude Chats` + log (`MEMORY_REWRITE`). Nowe pokrycie startuje w observe
    (would_block, exit 0); stare (Windows, `~/.claude` memory/logs) blokuje jak dotad.
 
 **Dwie bramki na `Claude Chats/_Index.md`:** `INDEX_SHRINK` (edit-guard, kazde narzedzie zapisu, wyjatek `ALLOW_SHRINK=`)
