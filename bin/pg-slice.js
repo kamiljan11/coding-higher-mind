@@ -25,7 +25,7 @@ const LIB_RX = /(^|\/)lib\//i;
 const ROLE_RULES = {
   ux: [/\.(tsx|jsx|css|scss|sass|less|vue|svelte)$/i, /(^|\/)components?\//i, /(^|\/)app\//i, /(^|\/)pages\//i],
   data: [/\.sql$/i, /(^|\/)supabase\//i, /(^|\/)server\//i, /(^|\/)(db|database|migrations?|schema|models?|queries)\//i, /(^|\/)[\w.-]*(queries|repository|repo|schema)\.(ts|js)$/i],
-  ops: [/(^|\/)scripts?\//i, /(^|\/)\.github\//i, /(^|\/)deploy/i, /RUNBOOK/i, /(^|\/)\.env[\w.-]*$/i, /(^|\/)server\//i,
+  ops: [/(^|\/)scripts?\//i, /(^|\/)\.github\//i, /(^|\/)deploy/i, /RUNBOOK/i, /(^|\/)cutover\//i, /(^|\/)CHECKLIST(-[\w.-]+)?\.md$/i, /(^|\/)\.env[\w.-]*$/i, /(^|\/)server\//i,
     /(^|\/)(Dockerfile|docker-compose[\w.-]*\.ya?ml|vercel\.json|netlify\.toml|fly\.toml|Procfile)$/i, /(^|\/)package(-lock)?\.json$/i,
     /(^|\/)pnpm-lock\.yaml$/i, /(^|\/)(next|vite)\.config\./i, /\.(sh|ps1)$/i, /(^|\/)(cron|scheduled|workers?)\//i, /(^|\/)supabase\/functions\//i],
   product: [/(^|\/)docs?\//i, /(^|\/)README[\w.-]*$/i, /(^|\/)CHANGELOG[\w.-]*$/i, /(^|\/)\.env[\w.-]*\.(example|sample|template|dist)$/i,

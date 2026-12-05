@@ -421,6 +421,9 @@ function run(argv) {
     if (style.signals.length) process.stdout.write(`[ARCH-STYLE] ${name}: ${style.signals.length} sygnal(y) zmiany stylu (${style.signals.map((x) => x.kind).join(', ')}) — szczegoly: node ~/.claude/bin/arch-check.js --repo . ; przeglad: architecture-advisor AUDIT. Bez blokady.\n`);
     if (style.info && style.info.skippedFunctions) process.stdout.write(`[ARCH-STYLE] ${name}: ${style.info.skippedFunctions} katalog(i) funkcji poza grafem fn->fn (nazwa > 40 znakow lub spoza [A-Za-z0-9_-]) — lancuch moze byc zanizony. Bez blokady.\n`);
     if (b) process.stdout.write(b + '\n');
+    // Swiezosc widokow C4/Mermaid (pg/diagrams.md, ADR-0015): observe, PO celu i problemach — session-context bierze pierwsze
+    // 1200 znakow, wiec przy braku miejsca odpada nizszy priorytet (ta linia), nie cel architektury. Blad pomiaru nie zmienia exit.
+    try { require('./diagram-check').run(['--repo', root, '--brief'], (t) => process.stdout.write(t)); } catch (e) { process.stdout.write(`[ARCH-DIAGRAM] ${name}: pomiar swiezosci widokow padl (${repoText(String(e && e.message), 80)}) — stan NIEZNANY. Bez blokady.\n`); }
   }
   else if (o.mode === 'signals') {
     const s = signals(now.rows);

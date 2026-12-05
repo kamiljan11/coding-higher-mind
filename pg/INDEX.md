@@ -15,7 +15,7 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `hooks/guard_health.py` | Guard-health: deterministyczny audyt calego systemu jakosci (0 tokenow AI). |
 | `hooks/lang_gap_health.py` | Ocena luk jezykowych z telemetrii gates.jsonl (ADR-0010) — czyste funkcje, wolane z guard_health.py. |
 | `hooks/loop-monitor.js` | PostToolUse hook (wszystkie narzedzia) — landscape #17. Loop Guardrails z CLAUDE.md („ten sam tool + ten sam blad 2x -> zmien podejscie") istnialy tylko proza … |
-| `hooks/memory-guard.js` | PreToolUse hook (matcher: mcp__desktop-commander__write_file) — v3 (2026-09-05). |
+| `hooks/memory-guard.js` | PreToolUse hook (matcher: mcp__desktop-commander__write_file) — v4 (2026-11-28: laptop vault path, Claude Chats, log). |
 | `hooks/outbound-observe.js` | PreToolUse hook (matcher: MATCHER nizej) — OBSERVE, nigdy nie blokuje (2026-11-03). |
 | `hooks/outbound_health.py` | Zywotnosc hooka outbound-observe (audyt 2026-11-03) — funkcje wolane z guard_health.py (jak lang_gap_health). |
 | `hooks/post-bash-edit-check.js` | PostToolUse hook (matcher: Bash/PowerShell) — edycje kodu przez sed -i / heredoc / redirect / |
@@ -37,10 +37,13 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `hooks/lib/changed-lines.js` | Liczba zmienionych linii, ktora decyduje o progu T2/T3 (risk-tier.js). Jedno zrodlo dla stop-gate (niezacommitowane zmiany sesji) i dla pg-review krok 0 … |
 | `hooks/lib/css-balance.js` | Bilans nawiasow {} () [] — bramka 0-tokenowa (lekcja 2026-10-06: niedomkniety @media przeszedl lint, tsc, vitest, build i qa-matrix, bo parser CSS jest … |
 | `hooks/lib/gate-log.js` | Telemetria bramek. Kazdy hook zapisuje ran / skipped / blocked do ~/.claude/logs/gates.jsonl. |
+| `hooks/lib/index-guard.js` | Index-shrink rule (Higher Mind film gap 1, 2026-11-28). OBSERVE (ADR-0008): edit-guard logs would_block, never blocks. |
 | `hooks/lib/lang-checkers.js` | Kompilatory/lintery jezykow poza TS/JS/Python dla hookow (go, rust, shell, java, c/c++, php, c#, deno) — lista + wywolanie. |
 | `hooks/lib/lint-file.js` | Wspolna logika lint + typecheck dla hookow: post-edit-check (Edit/Write/MCP), post-bash-edit-check (sed / heredoc / redirect) i stop-gate (wszystko zmienione w … |
 | `hooks/lib/name-lang.js` | name-lang (2026-10-24, observe): NOWE nazwy (repo, galaz, katalog, plik) po polsku. |
+| `hooks/lib/outgoing-text.js` | Outgoing texts (film gap 2, 2026-11-28): banned characters (long dash U+2014, en dash U+2013) in texts read by people. |
 | `hooks/lib/overrides.js` | overrides: wyjatki od bramek poziomow A/B/C — TTL i limity uzyc (POLICY; wlasciciel liczb cytowanych w CLAUDE.md). |
+| `hooks/lib/pressure.js` | Pressure in uzytkownik's message (film gap 6, 2026-11-28, film block 4: the AI agrees under pressure). |
 | `hooks/lib/protected-paths.js` | Jedno zrodlo prawdy „co jest warstwa kontrolna PG" dla bash-guard (komendy) i edit-guard (Edit/Write/MCP). |
 | `hooks/lib/risk-tier.js` | Router ryzyka (deterministyczny, 0 tokenow). Klasyfikuje zmiane do tieru T0..T3 na podstawie |
 | `hooks/lib/shell-parse.js` | Parser powloki dla bash-guard (landscape #13). Reguly regexowe na SUROWEJ komendzie dawaly exit 0 na: `sh -c "rm -rf src"`, `x=$(rm -rf src)`, `'r'm -rf src` … |
@@ -78,6 +81,7 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/cases.md` | PG · CASES — biblioteka przypadkow floty (blizny -> bramki) (2026-09-05) |
 | `pg/council.md` | PG · COUNCIL — narada dzialow i wspolne decydowanie (2026-09-12) |
 | `pg/design.md` | PG · DESIGN — przed pierwsza linia kodu (2026-09-05) |
+| `pg/diagrams.md` | Diagramy architektury — katalog widokow, kontrakt, swiezosc (wlasciciel tematu) |
 | `pg/dod.md` | PG · DEFINITION OF DONE per tier (2026-09-05) |
 | `pg/github-ready.md` | PG · GITHUB-READY — standard „obcy wchodzi na repo i widzi, ze wiemy, co robimy" (2026-09-05) |
 | `pg/known-limits.md` | PG v4 — znane granice (stan 2026-09-26) |
@@ -107,4 +111,13 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/adr/0012-adopcje-z-everything-claude-code.md` | ADR-0012: Adopcje z everything-claude-code (ECC) po porownaniu 2026-11 |
 | `pg/adr/0013-petla-uzycia-raport-kandydatow.md` | ADR-0013: Petla uzycia — tygodniowy raport kandydatow do zmiany regul |
 | `pg/adr/0014-wyzwalacze-z-blizn-observe.md` | ADR-0014: Wyzwalacze z blizn — 8 mechanizmow w trybie observe i 3 linie rubryk |
+| `pg/adr/0015-widoki-architektury-c4-observe.md` | ADR-0015: Widoki architektury C4 — katalog w PG, minimum C1 + C2, swiezosc w observe |
+| `pg/adr/0016-spisy-vaulta-z-listingu-observe.md` | ADR-0016: Spisy vaulta tylko z listingu folderu; bramka spadku pozycji w observe |
+| `pg/adr/0017-zakazane-znaki-w-tekstach-wychodzacych-observe.md` | ADR-0017: Zakazane znaki w tekstach wychodzacych sprawdzane po kazdym zapisie (observe) |
+| `pg/adr/0018-sprawdzanie-linkow-w-tekstach-observe.md` | ADR-0018: Linki w tekstach wychodzacych i zrodlach sprawdzane narzedziem (observe) |
+| `pg/adr/0019-raport-pokrycia-przerobek-tekstu.md` | ADR-0019: Raport pokrycia przy przerobce tekstu (narzedzie, bez blokady) |
+| `pg/adr/0020-zamkniecie-strumienia-po-dwoch-czystych-rundach.md` | ADR-0020: Strumien pracy zamykany dopiero po dwoch czystych rundach (narzedzie w protokole orkiestratora) |
+| `pg/adr/0021-sygnal-presji-w-rozmowie.md` | ADR-0021: Sygnal przy nacisku na zmiane zdania (prompt-guard, bez blokady) |
+| `pg/adr/0022-karta-taska-plan-wykonawczy-observe.md` | ADR-0022: Karta kroku planu wykonawczego i straznik w trakcie (observe) |
+| `pg/adr/0023-lokalnie-gdzie-sie-da-koszty-observe.md` | ADR-0023: Lokalnie, gdzie sie da — koszty produkcyjne (observe) |
 

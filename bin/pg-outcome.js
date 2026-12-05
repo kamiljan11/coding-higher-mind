@@ -136,9 +136,11 @@ function main(argv) {
     return 1;
   }
   let tier = 'unknown';
+  let floorOnlyDocs = false; // OBSERVE risk-tier floor_only_docs (pg/cases.md VERIFIER-EXISTENCE-AS-AGREEMENT) -> mierzalne w rejestrze
   try {
     const t = JSON.parse(fs.readFileSync(path.join(o.run, 'tier.json'), 'utf8'));
     if (t && t.tier) tier = String(t.tier);
+    floorOnlyDocs = !!(t && t.floor_only_docs === true);
   } catch (e) {
     if (e.code !== 'ENOENT') console.error(`pg-outcome: UWAGA tier.json nieczytelny (${e.code || e.message}) — tier z --tier albo unknown`);
   }
@@ -149,6 +151,7 @@ function main(argv) {
     ts, run_key: runKey, repo, tier, group_id: safeRule(g.id), roles: g.roles.map(safeRule), rule_id: safeRule(g.rule_id), severity: oneOf(g.severity, SEVERITIES),
     agreement: Number(g.agreement) || g.roles.length, decision: oneOf(g.decision, DECISIONS), verdict: g.verdict ? oneOf(g.verdict, VERDICTS) : null,
     outcome: g.decision === 'dropped' ? 'verifier_dropped' : decided.get(g.id) || 'kept_note',
+    confirmed: g.confirmed === true, floor_only_docs: floorOnlyDocs,
   }));
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });

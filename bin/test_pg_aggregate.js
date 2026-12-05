@@ -40,7 +40,7 @@ try {
   const f = aggregate(dir, path.join(dir, 'verdicts.json'), { requiredRoles: ['code', 'ops'], final: true });
   check('--final z werdyktami major/blocker: kompletne mimo minora bez werdyktu', f.incomplete.length === 0 && f.verdict === 'REQUEST CHANGES', f.incomplete.join(' | '));
   check('samotny minor bez werdyktu dalej note po --final', f.findings.find((g) => g.rule_id === 'LONE-MINOR').decision === 'note');
-  check('werdykt dla samotnego minora nadal przyjety (reproduced -> must_fix, zgodnie z regula 3)', f.findings.find((g) => g.rule_id === 'LONE-MINOR-VERIFIED').decision === 'must_fix');
+  check('werdykt dla samotnego minora przyjety, ale reproduced -> note confirmed (regula 10)', f.findings.find((g) => g.rule_id === 'LONE-MINOR-VERIFIED').decision === 'note' && f.findings.find((g) => g.rule_id === 'LONE-MINOR-VERIFIED').confirmed === true);
   check('werdykt dla minora spoza needs_verification nie robi INCOMPLETE (id znane)', !f.incomplete.some((x) => x.includes('code-4')));
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -223,6 +223,44 @@ try {
   check('files_read: uszkodzony slice.json -> wpis error, werdykt APPROVE', broken.verdict === 'APPROVE' && broken.read_gaps.some((g) => g.error), JSON.stringify(broken.read_gaps));
 } finally {
   fs.rmSync(rgDir, { recursive: true, force: true });
+}
+
+// Regula 10 (pg/cases.md VERIFIER-EXISTENCE-AS-AGREEMENT, client-app #78 qx13): rozne dzialy, jeden plik planu, nakladajace sie
+// sekcje (regula 8) -> wszystkie do weryfikatora; `reproduced` kazdego = defekt istnieje, nie zgoda -> note confirmed, APPROVE.
+const ovDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-agg-ov-'));
+try {
+  const plan = { file: 'docs/designs/plan.md' };
+  fs.writeFileSync(path.join(ovDir, 'findings.code.json'), JSON.stringify({ findings: [finding({ ...plan, line_range: [300, 310], rule_id: 'PLAN-CODE-MISMATCH' })] }));
+  fs.writeFileSync(path.join(ovDir, 'findings.ops.json'), JSON.stringify({ findings: [
+    finding({ ...plan, line_range: [302, 312], rule_id: 'NO-TIMEOUT-EXTERNAL' }),
+    finding({ ...plan, line_range: [305, 315], rule_id: 'LOG-NO-CORRELATION' }),
+    finding({ file: 'src/x.ts', rule_id: 'LONE-MAJOR', severity: 'major' }),
+  ] }));
+  const pre = aggregate(ovDir, null, { requiredRoles: ['code', 'ops'] });
+  check('regula 8 dalej wysyla nakladajace sie minory do weryfikatora', ['code-1', 'ops-1', 'ops-2'].every((id) => pre.needs_verification.includes(id)), JSON.stringify(pre.needs_verification));
+  const v = path.join(ovDir, 'verdicts.json');
+  fs.writeFileSync(v, JSON.stringify({ verdicts: ['code-1', 'ops-1', 'ops-2', 'ops-3'].map((id) => ({ finding_id: id, verdict: 'reproduced', severity_after: id === 'ops-3' ? 'major' : 'minor', reason: 'jest' })) }));
+  const r = aggregate(ovDir, v, { requiredRoles: ['code', 'ops'], final: true });
+  const minors = r.findings.filter((g) => g.file === plan.file);
+  check('nakladka minorow + reproduced -> note confirmed (nie must_fix)', minors.length === 3 && minors.every((g) => g.decision === 'note' && g.confirmed), JSON.stringify(minors.map((g) => [g.id, g.decision])));
+  check('bliski negatyw: samotny major + reproduced -> nadal must_fix', r.findings.find((g) => g.rule_id === 'LONE-MAJOR').decision === 'must_fix');
+  check('stats.confirmed liczy potwierdzone minory', r.stats.confirmed === 3, JSON.stringify(r.stats));
+  const { renderMarkdown } = require(path.join(__dirname, 'pg-aggregate.js'));
+  const md = renderMarkdown(r);
+  check('md: adnotacja potwierdzonego minora i nakladki', /potwierdzony minor/.test(md) && /nakladka: /.test(md) && /w tym 3 potwierdzonych/.test(md), md.slice(0, 400));
+  // ops-1 (2026-11-24): major zgloszony, weryfikator obniza do minor -> dalej must_fix, nie note confirmed
+  fs.writeFileSync(v, JSON.stringify({ verdicts: ['code-1', 'ops-1', 'ops-2', 'ops-3'].map((id) => ({ finding_id: id, verdict: 'reproduced', severity_after: 'minor', reason: 'jest' })) }));
+  const dg = aggregate(ovDir, v, { requiredRoles: ['code', 'ops'], final: true }).findings.find((g) => g.rule_id === 'LONE-MAJOR');
+  check('bliski negatyw: major obnizony przez weryfikatora do minor -> must_fix (nie confirmed)', dg.severity === 'minor' && dg.decision === 'must_fix' && !dg.confirmed, JSON.stringify([dg.severity, dg.decision, dg.confirmed]));
+  fs.writeFileSync(v, JSON.stringify({ verdicts: ['code-1', 'ops-1', 'ops-2'].map((id) => ({ finding_id: id, verdict: 'reproduced', severity_after: 'minor', reason: 'jest' })).concat([{ finding_id: 'ops-3', verdict: 'not_reproduced', severity_after: 'major', reason: 'nie ma' }]) }));
+  const ok = aggregate(ovDir, v, { requiredRoles: ['code', 'ops'], final: true });
+  check('same potwierdzone minory = APPROVE (petla #78 zamknieta)', ok.verdict === 'APPROVE', ok.verdict);
+  // bliski negatyw: ten sam minor (plik, linie, rule_id) z 2 dzialow = agreement 2 -> must_fix, niezaleznie od weryfikatora
+  fs.writeFileSync(path.join(ovDir, 'findings.code.json'), JSON.stringify({ findings: [finding({ ...plan, line_range: [302, 312], rule_id: 'NO-TIMEOUT-EXTERNAL' })] }));
+  const two = aggregate(ovDir, null, { requiredRoles: ['code', 'ops'] });
+  check('bliski negatyw: minor zgodny z 2 dzialow -> must_fix', two.findings.find((g) => g.rule_id === 'NO-TIMEOUT-EXTERNAL').decision === 'must_fix');
+} finally {
+  fs.rmSync(ovDir, { recursive: true, force: true });
 }
 
 console.log(failures ? `\n${failures} FAIL` : '\nwszystkie OK');

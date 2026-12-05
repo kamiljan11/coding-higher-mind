@@ -20,6 +20,7 @@ i nie bylo wypelniane (ADR = 0 w 6/7 repo, audyt 2026-09-05).
 4. **Metryka sukcesu + event** — skad bedziemy wiedziec, ze zadzialalo (dzial: Analytics). Brak metryki = brak eventu w kodzie = OK, ale jawnie.
 5. **Sponsor, budzet, ROI** (software-house „Inzynier 2027 vs Klepacz Taskow", 2026-09-12): kto placi i przed kim sie z tego rozlicza; ile budzetu/limitu zostalo; ktory modul stoi NAJBLIZEJ przychodu — ten idzie pierwszy. Zmiana, ktora nie przybliza do zwrotu, to pytanie „czy w ogole budowac?", nie task do zamkniecia.
 6. **Rachunek zamiast gustu**: koszt budowy + utrzymania vs wartosc; alternatywa NIE-kodowa (instrukcja dla pracownika klienta, gotowy komponent, no-code, „nie robic") nazwana i odrzucona z powodem. Proces obslugujacy 2 przypadki brzegowe miesiecznie = kwadrans pracy czlowieka, nie 2 miesiace kodu.
+6b. **Lokalnie, gdzie sie da (koszty produkcyjne; uzytkownik 2026-12-05, ADR-0023, observe)**: dla kazdej czesci, ktora ma gdzies biec (bramki jakosci/CI, cron, przetwarzanie wsadowe, generowanie, kopie, srodowisko testowe), pytanie w tej kolejnosci: (1) czy moze biec lokalnie (laptop albo maszyna klienta) BEZPIECZNIE i SENSOWNIE; (2) jesli nie — nazwij powod z listy: hosting produkcyjny, publiczny endpoint, praca gdy laptop spi (nazwij KTORY przebieg i o ktorej godzinie), izolacja od niezaufanego kodu (publiczne repo / forki), zespol albo klient bez dostepu do tego komputera, wymog klienta; (3) dopiero wtedy platna usluga, z cena miesieczna w ADR i limitem. Platny przebieg, ktory powtarza to, co juz robi lokalna bramka, wymaga powodu albo PRZENOSI SIE na wlasny runner. WYJATEK: bramka CI jako swiadek obcy wykonawcy (`pg/models.md` › sygnal obcy) nie znika nigdy — regula zmienia tylko to, GDZIE biegnie (wlasny runner zamiast platnych minut), nie CZY biegnie; „czerwone CI = nie mergujemy” obowiazuje bez zmian. Wlasny runner tylko na warunkach z ADR-0023 (repo prywatne, izolacja, workflowy z sekretami zostaja na runnerze hostowanym). Powod „bo tak jest w szablonie” nie jest powodem.
 7. **Rynek, gdy funkcja jest widoczna dla klienta klienta**: 1 search, 5 minut — jak ten sam problem rozwiazuje konkurencja klienta; jesli lepiej, STOP i sygnal w gore zamiast konczenia w ciemno rzeczy, o ktorej juz wiadomo, ze powstaje przestarzala.
 
 ## B.0 Cel architektury (dzial: Architecture) — 3-4 linie, RAZ na projekt, zanim powstanie macierz obszarow (2026-10-11)
@@ -42,6 +43,7 @@ koszt vs region, szybkosc dostawy vs izolacja) rozstrzyga gust sesji.
 3. **Blast radius**: kto to wola, co jeszcze czyta te dane, ktory tier wg `hooks/lib/risk-tier.js` (`node ~/.claude/hooks/lib/risk-tier.js <root> <pliki>`).
 4. **Rollback**: odwracalne? feature flag? migracja DWUETAPOWA (add-nullable -> backfill -> constraint), kompatybilna z poprzednia wersja kodu przez 1 deploy.
 5. **Co bedzie w logach, gdy sie wysypie**: komunikat z kontekstem (org, id, powod), correlation id, alert.
+5b. **Widok**: zmiana dodaje kontener, magazyn, kolejke, integracje albo role? -> delta C2 (i C1 przy nowej integracji/roli) w designie i w `docs/ARCHITECTURE.md` w tym samym PR; nowy przeplyw integracji -> sequence, nowe tabele -> ER (`~/.claude/pg/diagrams.md` › Katalog). Nic z tego -> „widok bez zmian”.
 Paradygmat wg `pg/paradigm.md`: functional core / imperative shell; klasy tylko dla stanu z niezmiennikami.
 
 ## B+. Pojemnosc i tryby awarii (dzial: Architecture; kurs system design, 2026-10) — 5 linii, T2+ albo nowa kolejka/cache/realtime/integracja
@@ -68,7 +70,7 @@ Nowa tabela z FK do encji tenantowej => `org_id` albo trigger `%same_org%` + **t
 - [ ] Teksty przez slownik (IS/PL/EN), waluta wg `organizations.currency` (ISK bez groszy, PLN z groszami), daty w strefie klienta.
 - [ ] a11y: klawiatura, label na kazdym polu, kontrast, focus — `axe` w e2e dla T2 UI.
 - [ ] PII: co zbieramy, po co, jak dlugo (retencja), czy w fixture'ach sa dane syntetyczne.
-- [ ] Koszt: AI/API per org ma cap i alert; nowa zaleznosc chmurowa ma cene w ADR.
+- [ ] Koszt: AI/API per org ma cap i alert; nowa zaleznosc chmurowa ma cene w ADR i powod, czemu nie lokalnie (A.6b).
 - [ ] Serwer MCP / narzedzia dla agenta: kilka scalonych narzedzi pod zadania uzytkownika, nie 1:1 z endpointami API. Kazda nazwa narzedzia trafia do kontekstu KAZDEJ sesji (rea: 170 narzedzi = 5 206 zn ~ 1,5k tok w kazdej sesji z podlaczonym rea, pomiar transkryptow 2026-11-04; wiersz `narzedzia mcp rea` w `bin/context-budget.py` to mediana, takze z sesji bez rea), a model gorzej wybiera z dlugiej listy. Szablon `skills/mcp-builder` (plugin konta) mowi „comprehensive API coverage” — w PG wygrywa ta regula (AI_DEVS 4, propozycja #8 w notatce vaultu `Knowledge/AI_DEVS 4/AI_DEVS 4 vs PG 2026-11-03.md`).
 - [ ] Deploy path: Lovable (Publish reczny, edge fn NIE z pusha) vs Vercel (push = deploy) — zapisz w README.
 - [ ] Cache: kazda mutacja ma inwalidacje (`invalidateQueries` / `revalidatePath` / `router.refresh`); „u mnie widac stare dane" = klasa bledow, nie przypadek (takze CDN/DNS resolver).
@@ -85,6 +87,7 @@ Szablon: `templates/repo/docs/adr/0000-template.md`. Tresc w kolejnosci swiadome
 ## F. Dzien 0 (nowy projekt) — kolejnosc, nie lista zyczen
 1. `architecture-advisor` (skill) -> stack boring, tier ryzyka projektu, hosting (Vercel domyslnie; Lovable tylko na zyczenie klienta).
 2. Model danych + granice modulow + RLS od dnia 0 (nie doklejana). Multi-tenant? -> `org_id` wszedzie + trigger.
+2b. **Widoki C1 Context + C2 Container PRZED pierwsza linia kodu** w `docs/ARCHITECTURE.md`, w kazdym nowym repo (uzytkownik 2026-11-22: „czlowiek by musial sobie narysowac zanim zacznie budowac”; T0/T1 = minimalne, kilka wezlow; szablon; `state: target`, potwierdzone po pierwszym deployu). Podpowiedz, bez blokady (observe). Katalog widokow i kontrakt: `~/.claude/pg/diagrams.md`.
 3. `mas-quality-init.ps1` -> CI, CLAUDE.md (tier, paradygmat), ADR, PR template, eslint strict, tsconfig base.
 4. Auth, platnosci, i18n, **audit log** (kto/co/kiedy — tak/nie z powodem; faktury/KSeF/medycyna = wymog prawny, dorobienie po fakcie = przepisanie) = decyzje jawne teraz (nie da sie ich tanio cofnac).
 5. Pipeline dziala PRZED feature'ami: deploy + CI + error tracking + smoke e2e + `docs/CRITICAL-PATHS.md` (choc 1 sciezka).

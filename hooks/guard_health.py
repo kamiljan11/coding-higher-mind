@@ -616,6 +616,30 @@ if _adr_rc == 1 and _adr_out.startswith("adr-review-due:"):  # sh() zwraca 1 tez
     info.insert(0, "WARN " + _adr_out.strip()[:300])
 elif _adr_rc != 0:
     info.append(f"WARN adr-review-due: blad narzedzia (exit {_adr_rc})")
+# 6c3. Vault folder catalogues (`_Index.md`) vs the folder listing (film gap 1, 2026-11-28). Catches index rebuilds the
+#      edit-guard hook never sees: Cowork automations and Bash scripts (2026-08-24: Claude Chats 357 -> 16 rows).
+#      WARN only (observe, ADR-0008). Measured at introduction: Claude Code Sessions/_Index.md 88 links / 316 notes.
+_vault = Path.home() / "Obsidian" / "MAIN"
+_idx_gaps, _idx_err = [], []
+# own list printed after info[:12] (like outbound_line): appended to info it was cut off — measured 2026-11-28, 13 lines
+index_lines = []
+_idx_files = sorted(_vault.glob("*/_[Ii]ndex.md")) if _vault.is_dir() else []
+for _ix in _idx_files:
+    _rc, _o = _rc_out(sh([sys.executable, str(CLAUDE / "bin" / "rebuild-index.py"), str(_ix.parent), "--index", _ix.name, "--check", "--json"], timeout=60))
+    try:
+        _s = json.loads(_o.strip().splitlines()[-1]) if _rc in (0, 1) else None
+    except (ValueError, IndexError):
+        _s = None
+    if _s is None:
+        _idx_err.append(f"{_ix.parent.name} (exit {_rc})")
+    elif _rc == 1:
+        _idx_gaps.append(f"{_ix.parent.name}: {_s['notes']} notes, missing {len(_s['missing_before'])}, dangling {len(_s['dropped'])}")
+if not _idx_files:  # "nothing measured" must not look like "catalogues in step" (ops review r2)
+    index_lines.append(f"WARN vault catalogues not measured: no {_vault}/*/_Index.md (vault missing or moved?)")
+if _idx_gaps:
+    index_lines.append("WARN vault _Index.md out of step with the folder (fix: bin/rebuild-index.py <folder>): " + "; ".join(_idx_gaps[:6]))
+if _idx_err:
+    index_lines.append("WARN rebuild-index --check: blad narzedzia: " + ", ".join(_idx_err[:6]))
 # 6d. permissions.deny zawiera baseline (#10); sciezki absolutne w skladni `//` (inaczej CC traktuje je jako wzgledne).
 try:
     _deny = set(json.loads(read(CLAUDE / "settings.json")).get("permissions", {}).get("deny", []))
@@ -663,6 +687,8 @@ for i in info[:12]:
     print("gates-7d:", i)
 if outbound_line:  # zawsze widoczne (info[:12] ucinalo outbound-observe/skipped za post-bash-edit)
     print("gates-7d:", outbound_line)
+for _line in index_lines:  # 6c3, always visible
+    print("vault-index:", _line)
 
 # Fala 0 (design §11.3-11.4): G3 + G4 jako OSOBNE bloki po liscie info (info[:12] by je uciela); tylko informacja, status bez zmian.
 # Logika: hooks/gate_effectiveness.py (czyste funkcje, jak lang_gap_health; test: bin/test_gate_effectiveness.py).
@@ -690,6 +716,15 @@ try:
     _ul_lines = usage_loop.report(usage_loop.read_jsonl(read(_ul_path)), _outcomes, _ge_stats, _ul_now, _ul_thr, _ul_problems)
     print("\n".join(_ul_lines))
     _log_note(_ul_lines)  # pod timerem stdout idzie do journala; kandydaci maja byc w pliku logu (recenzja integracji r1)
+    try:  # dane dla zadania pg-usage-loop: kandydaci bez decyzji z ocena waznosci (nadpisywane co przebieg)
+        _uc_path = GATES_LOG.parent / "usage-candidates.json"
+        _uc_tmp = _uc_path.with_suffix(".json.tmp")
+        _uc_tmp.write_text(json.dumps(usage_loop.candidates_doc(usage_loop.read_jsonl(read(_ul_path)), _outcomes, _ge_stats, _ul_now, _ul_thr),
+                                      ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(_uc_tmp, _uc_path)
+    except (OSError, ValueError, TypeError) as e:
+        print(f"[warn] nie zapisano usage-candidates.json: {e}")
+        _log_note([f"[warn] nie zapisano usage-candidates.json: {e}"])
     try:
         usage_loop.append_snapshot(_ul_path, usage_loop.snapshot(window_events, _outcomes, _ul_now, GATES_WINDOW_DAYS))
     except (OSError, ValueError, TypeError) as e:

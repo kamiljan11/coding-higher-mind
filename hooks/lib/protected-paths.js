@@ -68,7 +68,9 @@ const CONTROL_FILES_RX = [
   // Granice zaufania i baseline odmow (security-review 2026-09-26: agent mogl sam dopisac zaufany katalog w pg/).
   // + migawka wpiec hookow (pg-wire.js): jedzie Syncthingiem na drugi komputer i trafia tam do settings.json (data-review 2026-09-26).
   // + wylacznik samozatwierdzen (ops-review 2026-10-02: agent kasujacy plik sam przywracalby sobie poziomy A/B).
-  new RegExp('^' + escapeRx(C) + '/pg/(trusted-roots\\.txt|private-repos\\.txt|deny-baseline\\.json|settings-hooks\\.json|self-approval\\.off)$'),
+  // + decyzje wlasciciela petli uzycia (zlecenie HM 2026-11-28): decyzja uzytkownika = zapis w pg/usage-loop.json `decisions`,
+  // ktory agent robi tylko w oknie jego frazy; bez ochrony agent sam przyjmowalby albo odrzucal kandydatow.
+  new RegExp('^' + escapeRx(C) + '/pg/(trusted-roots\\.txt|private-repos\\.txt|deny-baseline\\.json|settings-hooks\\.json|self-approval\\.off|usage-loop\\.json)$'),
   new RegExp('^' + escapeRx(C) + '/logs/gates(\\.\\d+)?\\.jsonl$'),
   // Transkrypty sesji = kotwica pochodzenia frazy przy uzyciu wyjatku (overrides.consume -> turn-origin.originAt).
   // security-review r6 (2026-11-14): agent przepisujacy wlasny transkrypt (sed -i / Write) usuwalby wpis host_synthetic

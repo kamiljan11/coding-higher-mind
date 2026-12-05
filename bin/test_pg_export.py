@@ -4,6 +4,7 @@ Uzycie: python3 ~/.claude/bin/test_pg_export.py  (exit 0 = wszystkie OK). 0 toke
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -222,6 +223,21 @@ check("pg-publish-public: naglowek wykonuje sie do MSG=", r.returncode == 0 and 
 t_c, _ = exp.substitute("tender-app, tender-app, marketplace local-mods")
 check("klient tender-app i local-mods wycinane", not exp.scan(t_c, "f") and "tender-app" in t_c and "local-mods" in t_c, t_c)
 check("denylista lapie tender-app, gdyby substytucja zawiodla", bool(exp.scan("projekt tender-app", "f")))
+# 2026-11-22 (CLIENT-REQUIREMENT-UNGROUNDED): client's IT firm and session ids masked; bare commit SHAs untouched.
+t_it, _ = exp.substitute("requirements sent to the client's IT (client IT), laptop, session <id>; Sesja <id>; sesji id <id>")
+check("client IT and session ids masked", not exp.scan(t_it, "f") and "Firmowe" not in t_it and "6d02e85e" not in t_it
+      and "0fb62acc" not in t_it and "056fad75" not in t_it and "client IT" in t_it and "session <id>" in t_it, t_it)
+check("denylist catches client IT if the substitution fails", bool(exp.scan("mail do client IT", "f")))
+# review 2026-11-22 (code + ops): inflections, a word between, ":" and "`" before the id.
+t_v, _ = exp.substitute("od client IT; Sesja dyspozytora <id>; session: <id>; sesje `<id>`")
+check("mask variants: inflection, word between, colon, backtick",
+      "Firmow" not in t_v and not any(h in t_v for h in ("a25edec6", "6d02e85e", "0fb62acc")) and t_v.count("<id>") == 3, t_v)
+t_u, _ = exp.substitute("orkiestratora <id>; sesją <id>; session=<id>; session_id <id>; "
+                        "sesja <id>; session <id>")
+check("mask: orchestrator word, inflection, '=', session_id, full UUID, local_",
+      t_u.count("<id>") == 6 and not any(h in t_u for h in ("6d02e85e", "0fb62acc", "056fad75", "30abd10e", "74f7da27", "1a2b")), t_u)
+t_sha, _ = exp.substitute("fix in c9656b8, merge 0f4fad97")
+check("bare commit SHAs stay (no session word)", "c9656b8" in t_sha and "0f4fad97" in t_sha, t_sha)
 t_s, _ = exp.substitute('| payment-gateway | Islandia | Hostowany checkout | ["payment-provider","Europejska bramka"] |')
 check("katalog stacku: dostawcy wycieci jak wszedzie", not exp.scan(t_s, "skills/architecture-advisor/references/stack-catalog.md")
       and "payment-gateway" not in t_s and "payment-provider" not in t_s, t_s)
@@ -343,6 +359,17 @@ with tempfile.TemporaryDirectory() as td:
     r2 = subprocess.run([sys.executable, os.path.join(HERE, "pg-export-public.py"), "--out", os.path.join(td, "out2"), "--check-only"],
                         capture_output=True, text=True, check=False, env={**os.environ, "PATH": nogit})
     check("brak binarki git + niepusty --out = exit 2", r2.returncode == 2, f"rc={r2.returncode} {r2.stdout[-200:]}{r2.stderr[-200:]}")
+
+# memory-guard po substytucji: sciezka egzekwowana (ENFORCED) musi przechodzic takze wczesniejszy filtr PROTECTED,
+# inaczej hook w publicznej kopii konczy exit 0 przed blokada (coding-higher-mind#41).
+with open(os.path.join(HERE, "..", "hooks", "memory-guard.js"), encoding="utf-8") as _f:
+    _mg, _ = exp.substitute(_f.read())
+_rx = {m.group(1): re.compile(m.group(2), re.IGNORECASE) for m in re.finditer(r"const (PROTECTED_DIR_RX|ENFORCED_DIR_RX) = /(.+)/i;", _mg)}
+_p, _ = exp.substitute(os.path.join("tmp", "memory-vault", "MAIN", "Claude Memory", "Notes for Claude.md"))
+check("memory-guard w eksporcie: oba wzorce wyciagniete", set(_rx) == {"PROTECTED_DIR_RX", "ENFORCED_DIR_RX"}, repr(list(_rx)))
+check("memory-guard w eksporcie: sciezka pamieci po substytucji pasuje do ENFORCED i PROTECTED",
+      len(_rx) == 2 and all(r.search(_p) for r in _rx.values()), f"{_p} :: {[(k, bool(r.search(_p))) for k, r in _rx.items()]}")
+check("memory-guard w eksporcie: brak prywatnej pisowni vaulta", "memory-vault" not in _mg.lower() and "(?:memory-vault|obsidian)" not in _mg, "")
 
 print("TESTY: " + ("wszystkie OK" if not FAILS else f"{len(FAILS)} FAIL"))
 sys.exit(1 if FAILS else 0)

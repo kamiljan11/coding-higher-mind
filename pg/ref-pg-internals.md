@@ -64,7 +64,7 @@ Audyt 2026-09-05 (Obsidian: `Claude Memory/PG - Audyt drabiny senior i departame
 - **Testy systemu**: `node ~/.claude/bin/test_hooks_v3.js` (pozytywne: bramka MUSI zablokować), `test_pg_tools.js`, `pg-eval.js`, `python hooks/guard_health.py`. Zielone = dowód, nie deklaracja.
 - Korekta cytatów z 2026-08-02: „arXiv 2602.06948" nie istnieje → właściwe: **arXiv 2606.09863** (75,8 % fałszywych sukcesów agentów); „CloudAPIBench" → GitChameleon 2.0 / VersiCode; SycEval 58 % dotyczy matematyki/medycyny, nie kodu (transfer domenowy).
 
-## CLAUDE.md 2026-11-07 — sekcje przeniesione dosłownie (dieta kontekstu T12, sesja ffd8cf82)
+## CLAUDE.md 2026-11-07 — sekcje przeniesione dosłownie (dieta kontekstu T12, sesja <id>)
 
 Poniższy tekst to wersja z CLAUDE.md sprzed skrócenia (linie 58-77 i 132-134). W CLAUDE.md zostało streszczenie z odsyłaczem tutaj; w razie rozbieżności ten tekst jest pełniejszy.
 

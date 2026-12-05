@@ -37,6 +37,12 @@ DEFAULTS = {
     "recurring_min_repos": 2,
     "recurring_window_days": 28,
     "max_candidates": 5,
+    # "Wazny" kandydat (zlecenie HM 2026-11-28): tylko on trafia do kolejki decyzji uzytkownika. Liczby z audytu 28.11:
+    # 8 z 22 powtarzajacych sie findingow ma >= 20 napraw w >= 10 repo; LARGE_DIFF 25.11 = 85 % obejsc przy 13 incydentach.
+    "important_recurring_fixed_min": 20,
+    "important_recurring_min_repos": 10,
+    "important_noisy_pct": 70,
+    "important_noisy_min_n": 10,
     "decisions": {},
 }
 DECISION_WORDS = ("accepted", "rejected")  # decyzja wlasciciela: {"<id kandydata>": "accepted 2026-11-20: co zrobiono"}
@@ -206,18 +212,46 @@ def candidates(history, outcomes, ge_stats, now, thr):
     out = []
     for gate, pct, byp, inc in noisy_hooks(ge_stats, thr):
         out.append({"id": f"noisy-hook:{gate}", "text": f"glosna bramka {gate}: obejscie po blokadzie {pct}% ({byp}/{inc}) -> observe albo zawezic wzorzec",
-                    "cmd": "python3 ~/.claude/hooks/guard_health.py | grep -A12 'SKUTECZNOSC BRAMEK'"})
+                    "cmd": "python3 ~/.claude/hooks/guard_health.py | grep -A12 'SKUTECZNOSC BRAMEK'", "kind": "noisy", "pct": pct, "n": inc})
     for role, pct, bad, n in noisy_reviewers(outcomes, now, thr):
         out.append({"id": f"noisy-reviewer:{role}", "text": f"glosny recenzent {role}: nieprzydatne {pct}% ({bad}/{n}) w {thr['recurring_window_days']} dni -> przejrzec rubryke",
-                    "cmd": f"grep -c '\"{role}\"' ~/.claude/logs/review-outcomes.jsonl"})
+                    "cmd": f"grep -c '\"{role}\"' ~/.claude/logs/review-outcomes.jsonl", "kind": "noisy", "pct": pct, "n": n})
     for rule, count, repos in recurring_findings(outcomes, now, thr):
         out.append({"id": f"recurring:{rule}", "text": f"powtarzajacy sie finding {rule}: naprawiony {count}x w {repos} repo w {thr['recurring_window_days']} dni -> regula w bin/pg-prechecks.js",
-                    "cmd": f"grep -c '\"rule_id\": *\"{rule}\"' ~/.claude/logs/review-outcomes.jsonl"})
+                    "cmd": f"grep -c '\"rule_id\": *\"{rule}\"' ~/.claude/logs/review-outcomes.jsonl", "kind": "recurring", "count": count, "repos": repos})
     dead, dead_note = dead_rules(history, thr)
     for key in dead or []:
         out.append({"id": f"dead:{key}", "text": f"martwa regula {key}: 0 odpalen w {thr['dead_weeks']} tyg. -> usunac albo poprawic wzorzec",
-                    "cmd": "grep -cF '" + json.dumps(key, ensure_ascii=False).replace("'", "'\\''") + "' ~/.claude/logs/usage-loop.jsonl"})
+                    "cmd": "grep -cF '" + json.dumps(key, ensure_ascii=False).replace("'", "'\\''") + "' ~/.claude/logs/usage-loop.jsonl", "kind": "dead"})
     return out, dead_note
+
+
+def importance(c, thr):
+    """(wazny, powod). Martwa regula = zawsze wazna; reszta wedlug progow `important_*` z pg/usage-loop.json."""
+    kind = c.get("kind")
+    if kind == "dead":
+        return True, "martwa regula"
+    if kind == "recurring":
+        need_n, need_r = thr["important_recurring_fixed_min"], thr["important_recurring_min_repos"]
+        ok = c.get("count", 0) >= need_n and c.get("repos", 0) >= need_r
+        return ok, f"{c.get('count', 0)} napraw w {c.get('repos', 0)} repo (prog {need_n} w {need_r})"
+    if kind == "noisy":
+        need_p, need_n = thr["important_noisy_pct"], thr["important_noisy_min_n"]
+        ok = c.get("pct", 0) >= need_p and c.get("n", 0) >= need_n
+        return ok, f"{c.get('pct', 0)} % przy n={c.get('n', 0)} (prog {need_p} % przy n>={need_n})"
+    return False, "nieznany rodzaj kandydata"
+
+
+def candidates_doc(history, outcomes, ge_stats, now, thr):
+    """Kandydaci bez decyzji wlasciciela, z ocena waznosci: dane dla zadania pg-usage-loop (logs/usage-candidates.json)."""
+    cands, dead_note = candidates(history, outcomes, ge_stats, now, thr)
+    rows = []
+    for c in cands:
+        if c["id"] in thr["decisions"]:
+            continue
+        ok, why = importance(c, thr)
+        rows.append({**c, "important": ok, "why": why})
+    return {"ts": now.isoformat(), "dead_note": dead_note, "candidates": rows}
 
 
 def report(history, outcomes, ge_stats, now, thr, problems=()):
@@ -232,9 +266,12 @@ def report(history, outcomes, ge_stats, now, thr, problems=()):
     lines += [f"  [warn] {p}" for p in problems]
     lines.append(f"  martwe reguly: {dead_note}")
     lines.append(f"  decyzje wlasciciela: przyjete {verdicts['accepted']}, odrzucone {verdicts['rejected']}")
+    important = sum(1 for c in undecided if importance(c, thr)[0])
     lines.append(f"  kandydaci: {len(cands)}, z decyzja: {len(cands) - len(undecided)}, pokazani: {len(shown)}")
+    lines.append(f"  wazni (do kolejki decyzji): {important} z {len(undecided)} bez decyzji; progi important_* w pg/usage-loop.json")
     for c in shown:
-        lines.append(f"  - {c['text']} | id: {c['id']} | dowod: {c['cmd']}")
+        ok, why = importance(c, thr)
+        lines.append(f"  - {'[wazny] ' if ok else ''}{c['text']} | id: {c['id']} | dowod: {c['cmd']}" + ("" if ok else f" | ponizej progu: {why}"))
     if not cands:
         lines.append("  brak kandydatow ponad progami")
     return lines

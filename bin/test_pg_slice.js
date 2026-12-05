@@ -28,6 +28,8 @@ check('data: lib bez zapytan NIE', !has('src/lib/dates/deadline.ts', 'data', '+ 
 check('security: actions.ts, route.ts, middleware, migracje, .env', ['src/app/x/actions.ts', 'src/app/api/y/route.ts', 'src/middleware.ts', 'supabase/migrations/2_rls.sql', '.env.local'].every((f) => has(f, 'security')));
 check('security: zwykly komponent NIE', !has('src/components/Badge.tsx', 'security'));
 check('ops: scripts, .github, RUNBOOK, Dockerfile, package.json', ['scripts/seed.sh', '.github/workflows/ci.yml', 'docs/RUNBOOK.md', 'Dockerfile', 'package.json'].every((f) => has(f, 'ops')));
+check('ops: plan wykonawczy (cutover/, CHECKLIST.md, CHECKLIST-*.md) — P19', ['docs/cutover/CHECKLIST.md', 'docs/cutover/plan.md', 'docs/CHECKLIST-release.md'].every((f) => has(f, 'ops')));
+check('ops: PR-CHECKLIST.md / MY_CHECKLIST.md to nie plan wykonawczy (nazwa zaczyna sie od CHECKLIST)', ['docs/PR-CHECKLIST.md', 'MY_CHECKLIST.md'].every((f) => !has(f, 'ops')));
 check('product: docs, README, CHANGELOG, .env.example, route', ['docs/adr/0001.md', 'README.md', 'CHANGELOG.md', '.env.example', 'src/app/api/y/route.ts'].every((f) => has(f, 'product')));
 check('code: kod tak, docs NIE', has('src/lib/dates/deadline.ts', 'code') && !has('docs/adr/0001.md', 'code') && !has('README.md', 'code'));
 check('plik bez roli -> code (tsconfig, .gitignore)', rolesForFile('tsconfig.json').join() === 'code' && rolesForFile('.gitignore').join() === 'code', rolesForFile('tsconfig.json').join());
