@@ -14,6 +14,7 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `hooks/gate_effectiveness.py` | Skutecznosc bramek git-hookow (G3) i wyniki recenzji (G4) — czyste funkcje, wolane z guard_health.py (jak lang_gap_health). |
 | `hooks/guard_health.py` | Guard-health: deterministyczny audyt calego systemu jakosci (0 tokenow AI). |
 | `hooks/lang_gap_health.py` | Ocena luk jezykowych z telemetrii gates.jsonl (ADR-0010) — czyste funkcje, wolane z guard_health.py. |
+| `hooks/leftovers-observe.js` | Stop hook: what this session left behind (orphaned processes, working files) — observe, never blocks (ADR-0024). |
 | `hooks/loop-monitor.js` | PostToolUse hook (wszystkie narzedzia) — landscape #17. Loop Guardrails z CLAUDE.md („ten sam tool + ten sam blad 2x -> zmien podejscie") istnialy tylko proza … |
 | `hooks/memory-guard.js` | PreToolUse hook (matcher: mcp__desktop-commander__write_file) — v4 (2026-11-28: laptop vault path, Claude Chats, log). |
 | `hooks/outbound-observe.js` | PreToolUse hook (matcher: MATCHER nizej) — OBSERVE, nigdy nie blokuje (2026-11-03). |
@@ -120,4 +121,5 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/adr/0021-sygnal-presji-w-rozmowie.md` | ADR-0021: Sygnal przy nacisku na zmiane zdania (prompt-guard, bez blokady) |
 | `pg/adr/0022-karta-taska-plan-wykonawczy-observe.md` | ADR-0022: Karta kroku planu wykonawczego i straznik w trakcie (observe) |
 | `pg/adr/0023-lokalnie-gdzie-sie-da-koszty-observe.md` | ADR-0023: Lokalnie, gdzie sie da — koszty produkcyjne (observe) |
+| `pg/adr/0024-sprzatanie-po-sobie-observe.md` | ADR-0024: Sprzatanie po sobie — co sesja zostawia (observe) |
 

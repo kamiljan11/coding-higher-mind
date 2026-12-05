@@ -145,6 +145,11 @@
             "type": "command",
             "command": "node \"{{CLAUDE_DIR}}/hooks/context-checkpoint.js\"",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node \"{{CLAUDE_DIR}}/hooks/leftovers-observe.js\"",
+            "timeout": 20
           }
         ]
       }

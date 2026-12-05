@@ -70,6 +70,7 @@ HOOK_WIRING = [
     ("PreCompact", "precompact-snapshot.js"),
     ("PostCompact", "postcompact-summary.js"),  # kompakcja L3 (2026-11-02): streszczenie kompakcji na dysk
     ("Stop", "context-checkpoint.js"),  # kompakcja L1 (2026-11-02): przypomnienie o checkpoincie przy 70/85 % okna
+    ("Stop", "leftovers-observe.js"),  # sprzatanie po sobie (2026-12-05, ADR-0024): co sesja zostawia, observe
     ("SessionStart", "session-context.js"),
     ("SessionEnd", "auto-doc.py"),  # notatka sesji w Obsidianie (od 2026-10-05; wczesniej auto_doc.py nie byl wpiety)
 ]
@@ -312,6 +313,14 @@ except Exception as e:  # noqa: BLE001
 check("outbound-observe zyje: kazda wysylka MCP z transkryptow ma wpis OUTBOUND", _ob_ok,
       outbound_line + " — repro: node bin/test_outbound_observe.js; python3 bin/test_outbound_health.py")
 
+# Tlo maszyny (ADR-0024, uzytkownik 2026-12-05): co dziala dluzej niz 24 h i ile zajmuje — INFORMACJA, nigdy RED (lista, nie werdykt).
+# Limit 90 s > suma limitow skryptu (4 komendy po 20 s); wiersz bierzemy tylko, gdy to naprawde naglowek raportu
+# (sh() przy wyjatku zwraca 1 i tekst bledu — to nie moze udawac pomiaru).
+_bg_rc, _bg_out = sh(["node", str(CLAUDE / "bin" / "background-report.js"), "--hours", "24"], timeout=90)
+_bg_first = (_bg_out.strip().splitlines() or [""])[0]
+ok.append("tlo maszyny (informacja): " + (_bg_first if "w tle dluzej niz" in _bg_first else f"niezmierzone (background-report exit {_bg_rc})")
+          + " — szczegoly: node ~/.claude/bin/background-report.js")
+
 # 2f2. golden suite bramek 0-tokenowych (pg-eval, ~5 s): recall/FP bramek na bliznach floty — regresja = RED
 rc, out = sh(["node", str(CLAUDE / "bin" / "pg-eval.js"), "--json"], timeout=120)
 try:
@@ -353,6 +362,7 @@ check("claims-check: liczby w streszczeniach PG zgodne ze zrodlem", _rc_out(_c)[
 for _t in ("test_claims_check.py", "test_pg_self_check.py", "test_pg_map.py", "test_pg_export.py",  # narzedzia pracy nad PG (2026-10-19) + export = straznik prywatnosci (r12 ops)
            "test_gate_effectiveness.py", "test_pg_escapes.py", "test_pg_outcome.js", "test_adr_review_due.js",
            "test_outbound_observe.js", "test_outbound_health.py",  # outbound: observe wysylki MCP (2026-11-03), log w tmpdir
+           "test_leftovers_observe.js", "test_background_report.js",  # sprzatanie po sobie (ADR-0024): fake /proc w tmpdir, czyste funkcje
            "test_coverage_ledger.py",  # kontrakt exit 0/1/2 rejestru pokrycia (pg-review 20261107 ops-1)
            "test_usage_loop.py",  # sekcja „Petla uzycia" (ADR-0013), fikstury w tmpdir
            # 2026-11-15 loop 1: tests that no runner executed (code-review loop1); all use tmpdir logs/fixtures only

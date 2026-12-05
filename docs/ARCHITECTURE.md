@@ -69,6 +69,7 @@ flowchart LR
     PostToolUse([PostToolUse]) --> PostToolUse_loop_monitor_js[loop-monitor.js]
     Stop([Stop]) --> Stop_stop_gate_js[stop-gate.js]
     Stop([Stop]) --> Stop_context_checkpoint_js[context-checkpoint.js]
+    Stop([Stop]) --> Stop_leftovers_observe_js[leftovers-observe.js]
     SessionEnd([SessionEnd]) --> SessionEnd_auto_doc_py[auto-doc.py]
   end
   subgraph GIT[git hooks, every repo]
