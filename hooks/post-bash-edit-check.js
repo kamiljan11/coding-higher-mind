@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { lintFiles, isCodeFile, isJsonFile, isCssFile, WRITE_COMMAND_RX, CHILD_ENV } = require('./lib/lint-file');
 const { log } = require('./lib/gate-log');
+const outgoing = require('./lib/outgoing-text');
 
 const HOOK = 'post-bash-edit';
 const RECENT_MS = 3 * 60 * 1000; // komenda mogla trwac (build, testy); liczy sie mtime, nie czas hooka
@@ -78,14 +79,55 @@ function recentlyChangedFiles(root) {
   return files;
 }
 
+// Outgoing texts written through the shell (film gap 2, scar EDIT-BYPASSES-HOOK): files named in the command, saved in
+// the last RECENT_MS, checked by lib/outgoing-text.js. OBSERVE: log + message (stderr on exit 2 only with a lint error).
+let outgoingMsgs = [];
+let outgoingChecked = 0;
+let linksChecked = 0;
+const MAX_LINK_FILES = 2;
+try {
+  const seen = new Set();
+  for (const raw of command.match(PATH_TOKEN_RX) || []) {
+    let candidate = raw.replace(/^["']|["']$/g, '').replace(/^~(?=\/)/, require('os').homedir());
+    if (input.cwd && !path.isAbsolute(candidate)) candidate = path.resolve(input.cwd, candidate);
+    if (seen.has(candidate) || !fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) continue;
+    seen.add(candidate);
+    if (Date.now() - fs.statSync(candidate).mtimeMs > RECENT_MS) continue;
+    if (outgoingChecked++ >= MAX_FILES) break;
+    const v = outgoing.evaluate(candidate);
+    if (!v) continue;
+    log({ hook: HOOK, event: v.event, reason: v.reason, gate: 'OUTGOING_TEXT', target: candidate });
+    if (v.message) outgoingMsgs.push(v.message);
+    if (linksChecked++ >= MAX_LINK_FILES) continue;  // each run may take link_check.budget_s: one command, few files
+    try {
+      const l = outgoing.checkLinks(candidate);
+      if (l) {
+        log({ hook: HOOK, event: l.event, reason: l.reason, gate: 'LINK_CHECK', target: candidate });
+        if (l.message) outgoingMsgs.push(l.message);
+      }
+    } catch (e) {
+      log({ hook: HOOK, event: 'skipped', reason: 'link-check: ' + String(e && e.message || e).slice(0, 100), gate: 'LINK_CHECK', target: candidate });
+    }
+  }
+} catch (e) {
+  log({ hook: HOOK, event: 'skipped', reason: 'outgoing-text: ' + String(e && e.message || e).slice(0, 100), gate: 'OUTGOING_TEXT', target: input.cwd || '' });
+  outgoingMsgs = [];
+}
+function finish(code) {
+  if (outgoingMsgs.length && code === 0) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: outgoingMsgs.join('\n') } }));
+  } else if (outgoingMsgs.length) process.stderr.write(outgoingMsgs.join('\n') + '\n');
+  process.exit(code);
+}
+
 try {
   const files = [];
   for (const root of candidateRoots(command, input.cwd)) files.push(...recentlyChangedFiles(root));
-  if (!files.length) process.exit(0);
+  if (!files.length) finish(0);
   const result = lintFiles([...new Set(files)].slice(0, MAX_FILES), { hook: HOOK });
   if (result) {
     process.stderr.write('[post-bash-edit] Edycja przez Bash tez przechodzi bramke.\n' + result.header + '\n' + result.out + '\n');
-    process.exit(2);
+    finish(2);
   }
 } catch (e) { /* fail-open */ }
-process.exit(0);
+finish(0);

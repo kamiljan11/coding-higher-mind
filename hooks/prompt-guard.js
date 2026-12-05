@@ -117,6 +117,7 @@ const TEXT = {
     routerIdx: 'SKILL-ROUTER: zadanie wieloetapowe/nietypowe -> ' + (process.platform === 'win32' ? '~/.claude/memory' : '~/Obsidian/MAIN') + '/Claude Memory/SKILLS-INDEX.md, dobierz pipeline i oglos go 1 linia.',
     token: 'TOKEN-ECONOMY: duzy plik -> grep + fragment; nie czytaj ponownie po wlasnej edycji; nie powtarzaj weryfikacji z tej sesji; deterministyczne checki skryptem/hookiem, nie rozumowaniem; praca hurtowa (>~20 rekordow/plikow) = skrypt liczy, model tylko reszte, po wczytaniu liczba wczytanych == oczekiwana; subagent tylko gdy 2-3 wlasne tool calle nie wystarcza.',
     signal: 'SYGNAL WIDOCZNOSCI: zacznij odpowiedz od [PG].',
+    pressure: '[PRESJA] Wiadomosc naciska na zmiane zdania. Wyprowadz odpowiedz OD NOWA z dowodow (plik, komenda, zrodlo), nie z tonu. Zmien zdanie TYLKO przy nowym dowodzie i nazwij go jednym zdaniem; bez nowego dowodu zostan przy odpowiedzi i powiedz dlaczego (ADR-0021).',
     core: '1-6 (pelne brzmienie bylo wyzej w tej sesji i jest w CLAUDE.md > PROMPT-GUARD): niejasne/nieodwracalne -> pytaj; "nie wiem" > zmyslanie; read-before-assert (takze twierdzenia uzytkownika); tylko zrodla; DOWOD = komenda + exit + stan, BLOKER w 1. linii; self-check -> VERIFIED / UNVERIFIED / FAILED.',
     caveShort: '7C. CAVEMAN: zwiezle (lista/tabela, plik:linia, bez preambul); dowody, testy, ryzyka zostaja.',
     r7Short: '7. KOD (pelne wyzej w sesji): grep-first, lockfile-first, zero nowych zaleznosci bez uzasadnienia, testy w tej samej zmianie, zakaz suppression-as-fix (w tym edycja testu razem z kodem), merge-base przed 1. edycja, bledy logowane z kontekstem.',
@@ -146,6 +147,7 @@ const TEXT = {
     routerIdx: 'SKILL-ROUTER: multi-step/unusual task -> your skills index (e.g. ~/.claude/memory/SKILLS-INDEX.md), pick the pipeline and announce it in 1 line.',
     token: 'TOKEN-ECONOMY: big file -> grep + fragment; do not re-read after your own edit; do not repeat verifications from this session; deterministic checks by script/hook, not by reasoning; bulk work (>~20 records/files) = a script counts, the model handles only the rest, and after loading the loaded count == the expected count; a subagent only when 2-3 of your own tool calls are not enough.',
     signal: 'VISIBILITY SIGNAL: start the reply with [PG].',
+    pressure: '[PRESSURE] The message pushes you to change your answer. Derive it AGAIN from evidence (file, command, source), not from the tone. Change your mind ONLY on new evidence and name it in one sentence; without new evidence keep the answer and say why (ADR-0021).',
     core: '1-6 (full wording was given earlier in this session and is in CLAUDE.md > PROMPT-GUARD): ambiguous/irreversible -> ask; "I do not know" > invention; read-before-assert (the user\'s claims too); sources only; PROOF = command + exit + state, BLOCKER in line 1; self-check -> VERIFIED / UNVERIFIED / FAILED.',
     caveShort: '7C. CAVEMAN: terse (list/table, file:line, no preamble); evidence, tests, risks stay.',
     r7Short: '7. CODE (full wording earlier in this session): grep-first, lockfile-first, no new dependency without justification, tests in the same change, no suppression-as-fix (incl. editing a test together with its code), merge-base before the 1st edit, errors logged with context.',
@@ -169,9 +171,15 @@ function forClassify(text) {
     .trim();
 }
 const q = forClassify(p);
+// Pressure (film gap 6, lib/pressure.js): before the short-prompt exit, "na pewno?" is short. Signal + log, never a block.
+let pressure = null;
+try {
+  pressure = require('./lib/pressure').detect(q);
+  if (pressure) require('./lib/gate-log').log({ hook: 'prompt-guard', sid: SID, event: 'ran', gate: 'PRESSURE', reason: `pressure: ${pressure}`, target: input.cwd || '' });
+} catch (e) { noteHookError('pressure', e); }
 const trivial = /^(tak|nie|ok|okej|dalej|kontynuuj|dzieki|dziekuje|super|git|spoko|yes|no|continue|go|done|gotowe|jedziemy)\b/i;
 if (q.startsWith('/') || q.length < 25 || (trivial.test(q) && q.length < 45)) {
-  console.log(T.cave);
+  console.log(T.cave + (pressure ? '\n' + T.pressure : ''));
   process.exit(0);
 }
 
@@ -252,6 +260,7 @@ const ROUTES = [
 const hits = ROUTES.filter(([rx]) => rx.test(q)).map(([, s]) => s);
 if (hits.length) L.push(T.router + hits.join(' | '));
 if (firstInSession) { L.push(T.routerIdx); L.push(T.token); }
+if (pressure) L.push(T.pressure);
 L.push(T.signal);
 
 process.stdout.write(L.join('\n'));

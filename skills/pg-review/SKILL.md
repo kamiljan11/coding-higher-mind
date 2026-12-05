@@ -83,7 +83,7 @@ nieprzeczytanymi plikami swojego wycinka wg `slice.json` (pusty wycinek = caly d
 `would_block` — luke czytania zglos w raporcie i odpal tego findera ponownie. `needs_verification` = lista dla weryfikatora:
 blocker (kazdy bez werdyktu) + major zgloszony przez 1 dzial. Minor zgloszony przez 1 dzial = `note` BEZ weryfikacji (2026-10-06, audyt #6/#7:
 r27 15/23 findings to minor, kazdy zjadal budzet weryfikatora i po `reproduced` stawal sie must_fix -> petla fixow; replay r27: needs_verification 22 -> 4).
-Minor zgodny z >= 2 dzialow = must_fix jak dotad. Konsekwencja dla auto-merge: samotny minor nie blokuje juz `pg-merge-bezpieczny` brakiem werdyktu.
+Minor zgodny z >= 2 dzialow = must_fix jak dotad. Minor z 1 dzialu, ktory i tak dostal `reproduced` (np. przez `cross_role_overlap`), = `note` z `confirmed: true` (regula 10, 2026-11-24): weryfikator potwierdza istnienie defektu, nie zgode dzialow; `pg-outcome` przyjmie `kept_note`. Konsekwencja dla auto-merge: samotny minor nie blokuje juz `pg-merge-bezpieczny` brakiem werdyktu.
 Stan powloki NIE przetrwa miedzy wywolaniami Bash — `$RUN` z kroku 1 jest pusty; wpisuj sciezke literalnie (stop-gate znajduje
 `aggregated.json` po tej sciezce w transkrypcie). `INCOMPLETE` (brak roli dla tieru, plik nieparsowalny, 0 plikow) = recenzja
 NIE jest zrobiona — dopuszczasz brakujacy dzial, nie „naprawiasz" werdyktu (landscape #1, 2026-09-26).
@@ -116,13 +116,20 @@ Blocker, ktorego nie da sie odtworzyc (brak srodowiska) ani naprawic -> pytanie 
 Miara: udzial `dropped:*` per dzial w G4 (`guard_health`, przeglad 2026-11-12).
 Po decyzjach zapisz wyniki (rejestr do kalibracji dzialow, Fala 0): `node ~/.claude/bin/pg-outcome.js --run "<RUN>" --repo "<repo>" --decide <id>=fixed <id>=dropped:false_positive ...`
 (`<id>` = pole `id` z `aggregated.json.findings[]`; powody: false_positive|out_of_scope|accepted_risk|duplicate|preexisting; `kept_note` = notatka bez akcji; exit 1 = brakuje decyzji dla grupy).
-Po fixach: `git diff --stat` + ponowne bramki. Jesli fixy > POST_REVIEW_EDIT_BUDGET (8 edycji) -> powtorz krok 1 tylko dla rol, ktorych findings naprawiles.
+Po fixach: `git diff --stat` + ponowne bramki (lint/tsc/testy). Kolejna runda recenzji:
+- fixy <= POST_REVIEW_EDIT_BUDGET (8 edycji) -> bez nowej rundy; wystarcza zielone bramki.
+- fixy > 8 edycji -> NOWY RUN z WSZYSTKIMI rolami z `tier.json.reviewers` (agregator wymaga kazdej roli tieru; podzbior = INCOMPLETE,
+  client-app #78 qx12). Najpierw zbierz wszystkie fixy, potem JEDNA pelna runda.
+- `note` (takze `confirmed`) nie jest powodem nowej rundy.
+- `tier.json.floor_only_docs: true` (observe) -> w raporcie (krok 5) linia `floor_only_docs: tak`; `pg-outcome` zapisuje pole do
+  `logs/review-outcomes.jsonl`. Wyjscie z observe: pg/cases.md VERIFIER-EXISTENCE-AS-AGREEMENT (kolumna Bramka / fix).
 
 ## 5. Raport (CAVEMAN)
 ```
 [PG] pg-review <tier> · finderzy: <lista> · findings: N -> po dedupe M (odrzucone bez dowodu: K)
 blocker: ... (naprawione / odrzucone: dlaczego)   must_fix: ...   note: ...   pytania do uzytkownika: ...
 Bramki po fixach: lint rc=0, tsc rc=0, testy rc=0 (<komendy>)   Status: VERIFIED / UNVERIFIED (co)
+floor_only_docs: tak   <- tylko gdy tier.json.floor_only_docs (observe, krok 4)
 ```
 Dopisz nowe wzorce do `~/.claude/pg/cases.md` (jesli finding ujawnil nieznany wzorzec) — to jest biblioteka blizn.
 

@@ -1,0 +1,22 @@
+{
+  "_doc": "Outgoing texts (read by people: prompter, blog, mail/post drafts) checked for banned characters after every save. Owner of the rule: hooks/lib/outgoing-text.js; ADR-0017. Paths: ~ = home; ** = any depth, * = one segment, {a,b} = alternatives. Edit THIS file to add a folder or a character: no code change.",
+  "include": [
+    "~/laptop-setup/voice-prompter/scripts/*.txt",
+    "/mnt/user-data/outputs/**/*.{txt,md}",
+    "~/Dane/video-pipeline/**/out/blog/**/article.json",
+    "~/Obsidian/MAIN/Job Drafts/**/*.md",
+    "~/.config/Claude/side-session-notes/**/*{mail,Mail,reply,odpowiedz,szkic,draft,oferta,post}*.{md,txt}"
+  ],
+  "_include_assumptions": "Vault folders with posts/mails are not named in Notes for Claude.md (checked 2026-11-28): Job Drafts and side-session drafts are an assumption until uzytkownik names the list.",
+  "exclude": [
+    "~/.claude/**",
+    "**/node_modules/**",
+    "**/.git/**"
+  ],
+  "code_extensions": [".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".py", ".sh", ".bash", ".css", ".scss", ".html", ".sql", ".go", ".rs", ".java", ".rb", ".php", ".yml", ".yaml", ".toml"],
+  "link_check": { "enabled": true, "budget_s": 6, "_doc": "bin/link-check.py on the saved text (observe, ADR-0018). enabled=false switches it off without a code change; budget_s caps one run." },
+  "banned": [
+    { "id": "EM_DASH", "char": "—", "name": "dlugi myslnik (U+2014)", "fix": "przecinek, kropka albo dwukropek; nowa linia w prompterze" },
+    { "id": "EN_DASH", "char": "–", "name": "polpauza (U+2013)", "fix": "zwykly lacznik '-' w zakresach (2026-11-28), przecinek albo kropka w zdaniu" }
+  ]
+}

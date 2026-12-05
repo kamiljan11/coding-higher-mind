@@ -67,7 +67,7 @@ check('grupa wielorolowa: roles = pelna lista', JSON.stringify(rowA.roles.slice(
 check('outcome wg --decide', rowA.outcome === 'fixed' && rowB.outcome === 'dropped:false_positive');
 check('dropped przez weryfikatora -> verifier_dropped automatycznie', rowC.outcome === 'verifier_dropped' && rowC.verdict === 'not_reproduced' && rowC.decision === 'dropped', JSON.stringify(rowC));
 check('repo = basename (bez ukosnika koncowego), tier z --tier (wielkie litery)', rowA.repo === 'my-repo' && rowA.tier === 'T2', JSON.stringify(rowA));
-const FIELDS = ['ts', 'run_key', 'repo', 'tier', 'group_id', 'roles', 'rule_id', 'severity', 'agreement', 'decision', 'verdict', 'outcome'];
+const FIELDS = ['ts', 'run_key', 'repo', 'tier', 'group_id', 'roles', 'rule_id', 'severity', 'agreement', 'decision', 'verdict', 'outcome', 'confirmed', 'floor_only_docs'];
 check('dokladnie uzgodnione pola wiersza', rows().every((x) => JSON.stringify(Object.keys(x)) === JSON.stringify(FIELDS)), JSON.stringify(Object.keys(rowA)));
 const rawLog = fs.readFileSync(LOG, 'utf8');
 check('brak claim/evidence/repro/sciezek plikow w rejestrze', !/SEKRETN|claim|evidence|repro_cmd|src\/|\.ts/.test(rawLog), rawLog);
@@ -96,7 +96,7 @@ check('nieznana flaga -> exit 2', r.status === 2, `status=${r.status}`);
 check('bledy nic nie dopisaly', rows().length === 3);
 
 // 5. tier: tier.json > --tier > unknown; repo z aggregated.json, gdy brak --repo; --decide powtarzane; rule_id sanityzowane
-writeJson(path.join(RUN2, 'tier.json'), { tier: 'T3' });
+writeJson(path.join(RUN2, 'tier.json'), { tier: 'T3', floor_only_docs: true });
 const idB2 = JSON.parse(fs.readFileSync(path.join(RUN2, 'aggregated.json'), 'utf8')).findings.find((g) => g.rule_id === 'R-INNY').id;
 // kept_note dla must_fix/blocker = blad uzycia (recenzja p345c code-1: blocker bez akcji wypadal z ulamka nieprzydatnych)
 r = run(['--run', RUN2, '--decide', `${idA2}=kept_note`, `${idB2}=kept_note`]);
@@ -104,6 +104,7 @@ check('kept_note dla must_fix -> exit 2, nic nie zapisane', r.status === 2 && /k
 r = run(['--run', RUN2, '--tier', 'T1', '--decide', `${idA2}=dropped:accepted_risk`, '--decide', `${idB2}=kept_note`]);
 got = rows().filter((x) => x.run_key !== rowA.run_key);
 check('tier.json wygrywa z --tier; repo z aggregated.json; dwa --decide', r.status === 0 && got.length === 3 && got.every((x) => x.tier === 'T3' && x.repo === 'repo-fixture'), r.stderr + JSON.stringify(got));
+check('floor_only_docs z tier.json trafia do rejestru (observe, VERIFIER-EXISTENCE-AS-AGREEMENT)', got.every((x) => x.floor_only_docs === true && x.confirmed === false), JSON.stringify(got));
 const RUN3 = path.join(root, 'run3');
 writeJson(path.join(RUN3, 'aggregated.json'), { verdict: 'REQUEST CHANGES', incomplete: [], findings: [
   { id: 'solo-1', rule_id: '/srv/x/secret.env:token', severity: 'major', decision: 'must_fix', agreement: 1, roles: ['code'], file: 'x.ts', member_ids: ['solo-1'] }] });

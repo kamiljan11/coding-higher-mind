@@ -39,7 +39,7 @@ If, at STEP 1, you find a STARTED breadcrumb with no matching result line: **tha
 Cycle 24 (2026-08-06) while breadcrumbs claim runs through cycle 28 — four consecutive runs produced
 zero durable output. Cycle 28 (08-18) had ALREADY shortened its scope and still died; the 08-22 run
 died on the **weekly** Opus rate limit (diagnosed by deferred-task-runner 08-23, session
-local_50165bf7). So the failure mode is not "too many transcripts" — it is **that all value is
+<id>). So the failure mode is not "too many transcripts" — it is **that all value is
 written in one block at the end**, which a mid-run death always destroys.
 
 Therefore, from this cycle on, do NOT batch output to STEP 6:

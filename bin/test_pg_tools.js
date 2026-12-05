@@ -44,6 +44,19 @@ const floorRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-floor-'));
 fs.writeFileSync(path.join(floorRepo, 'CLAUDE.md'), '# x\n- `pg.tier_floor: T2`\n');
 const tf = classify([path.join(floorRepo, 'src/components/A.tsx')], 5, floorRepo);
 check('tier_floor: CLAUDE.md T2 podnosi komponent do T2', tf.tier === 'T2', JSON.stringify(tf));
+// OBSERVE floor_only_docs (client-app #78): docs-only pod podloga -> flaga + would_reviewers, recenzenci BEZ zmian
+fs.writeFileSync(path.join(floorRepo, 'CLAUDE.md'), '# x\n- `pg.tier_floor: T3`\n');
+const fd = classify([path.join(floorRepo, 'docs/designs/plan.md'), path.join(floorRepo, 'docs/SCOPE.md')], 0, floorRepo);
+check('floor_only_docs: docs pod T3 floor -> flaga, tier i recenzenci bez zmian', fd.tier === 'T3' && fd.floor_only_docs === true && fd.reviewers.includes('data-reviewer') && fd.would_reviewers.join() === 'product-reviewer,security-reviewer', JSON.stringify(fd));
+const fm = classify([path.join(floorRepo, 'docs/plan.md'), path.join(floorRepo, 'src/a.ts')], 5, floorRepo);
+check('floor_only_docs: bliski negatyw docs + kod -> brak flagi', !('floor_only_docs' in fm), JSON.stringify(fm));
+const fl = classify([path.join(floorRepo, 'docs/plan.md')], 400, floorRepo);
+check('floor_only_docs: duzy plan (400 linii) tez z flaga', fl.floor_only_docs === true, JSON.stringify(fl));
+fs.writeFileSync(path.join(floorRepo, 'CLAUDE.md'), '# x\n- `pg.tier_floor: T1`\n');
+const f1 = classify([path.join(floorRepo, 'docs/plan.md')], 0, floorRepo);
+check('floor_only_docs: podloga T1 -> brak flagi (tylko T2+)', !('floor_only_docs' in f1), JSON.stringify(f1));
+const fn = classify([path.join(floorRepo, 'docs/plan.md')], 0, null);
+check('floor_only_docs: brak podlogi -> brak flagi', !('floor_only_docs' in fn), JSON.stringify(fn));
 fs.rmSync(floorRepo, { recursive: true, force: true });
 
 // ---------- pg-aggregate ----------
@@ -77,7 +90,7 @@ fs.writeFileSync(path.join(dir, 'verdicts.json'), JSON.stringify({ role: 'verifi
 ] }));
 const r2 = aggregate(dir, path.join(dir, 'verdicts.json'));
 check('verdicts: not_reproduced => dropped', r2.findings.find((g) => g.rule_id === 'TOCTOU').decision === 'dropped');
-check('verdicts: reproduced samotny => must_fix', r2.findings.find((g) => g.rule_id === 'GOD-FUNCTION').decision === 'must_fix');
+check('verdicts: reproduced samotny minor => note confirmed (regula 10, VERIFIER-EXISTENCE-AS-AGREEMENT)', r2.findings.find((g) => g.rule_id === 'GOD-FUNCTION').decision === 'note' && r2.findings.find((g) => g.rule_id === 'GOD-FUNCTION').confirmed === true);
 check('verdicts: weryfikator nie podnosi severity', r2.findings.find((g) => g.rule_id === 'GOD-FUNCTION').severity === 'minor');
 // Fail-closed (landscape #1, ZMIANA SPECYFIKACJI 2026-09-26): do tej daty pusty katalog dawal APPROVE — to byla luka
 // (recenzent, ktory nic nie zapisal, „zatwierdzal"). Teraz brak danych do werdyktu = INCOMPLETE, nigdy APPROVE.

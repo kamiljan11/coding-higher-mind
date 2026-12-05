@@ -13,6 +13,8 @@ const overrides = require('./lib/overrides');
 const { log, noteInputKeys } = require('./lib/gate-log');
 const { isControlPlane, isQualityConfig, isTempPath, isReviewArtifact, normalizePath } = require('./lib/protected-paths');
 
+const indexGuard = require('./lib/index-guard');
+
 const HOOK = 'edit-guard';
 const WRITE_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__desktop-commander__(write_file|edit_block|move_file))$/;
 
@@ -103,6 +105,16 @@ function main() {
     if (!why) continue;
     if (overrides.consume(sid, 'ALLOW_CONFIG')) { log({ hook: HOOK, event: 'bypass', reason: `ALLOW_CONFIG (zgoda uzytkownika): ${why}`, target: cwd }); continue; }
     return deny('config-loosen', `Luzowanie konfiguracji jakosci w ${t}: ${why}. Napraw kod zamiast wylaczac regule (SUPPRESSION-AS-FIX). Swiadoma decyzja uzytkownika: „pozwol ALLOW_CONFIG".`, t);
+  }
+  // (4) index files in the vault built from partial data (film gap 1, lib/index-guard.js). OBSERVE: logs, never blocks.
+  for (const raw of targets) {
+    const t = normalizePath(raw, cwd); // ~ and relative paths resolved once: read, rule and log see the same file
+    if (!indexGuard.isIndexFile(t)) continue;
+    const ba = beforeAfter(tool, ti, t);
+    if (!ba) { log({ hook: HOOK, event: 'skipped', reason: `index-guard: ${tool} not evaluated (move)`, gate: 'INDEX_SHRINK', target: t }); continue; }
+    let v = null;
+    try { v = indexGuard.evaluate(t, ba.before, ba.after); } catch (e) { v = { event: 'skipped', reason: 'index-guard: ' + String(e && e.message || e).slice(0, 100), gate: 'INDEX_SHRINK' }; }
+    if (v) log({ hook: HOOK, event: v.event, reason: v.reason, gate: v.gate, target: t });
   }
   return 0;
 }

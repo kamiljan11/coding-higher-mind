@@ -42,6 +42,7 @@ koszt vs region, szybkosc dostawy vs izolacja) rozstrzyga gust sesji.
 3. **Blast radius**: kto to wola, co jeszcze czyta te dane, ktory tier wg `hooks/lib/risk-tier.js` (`node ~/.claude/hooks/lib/risk-tier.js <root> <pliki>`).
 4. **Rollback**: odwracalne? feature flag? migracja DWUETAPOWA (add-nullable -> backfill -> constraint), kompatybilna z poprzednia wersja kodu przez 1 deploy.
 5. **Co bedzie w logach, gdy sie wysypie**: komunikat z kontekstem (org, id, powod), correlation id, alert.
+5b. **Widok**: zmiana dodaje kontener, magazyn, kolejke, integracje albo role? -> delta C2 (i C1 przy nowej integracji/roli) w designie i w `docs/ARCHITECTURE.md` w tym samym PR; nowy przeplyw integracji -> sequence, nowe tabele -> ER (`~/.claude/pg/diagrams.md` › Katalog). Nic z tego -> „widok bez zmian”.
 Paradygmat wg `pg/paradigm.md`: functional core / imperative shell; klasy tylko dla stanu z niezmiennikami.
 
 ## B+. Pojemnosc i tryby awarii (dzial: Architecture; kurs system design, 2026-10) — 5 linii, T2+ albo nowa kolejka/cache/realtime/integracja
@@ -85,6 +86,7 @@ Szablon: `templates/repo/docs/adr/0000-template.md`. Tresc w kolejnosci swiadome
 ## F. Dzien 0 (nowy projekt) — kolejnosc, nie lista zyczen
 1. `architecture-advisor` (skill) -> stack boring, tier ryzyka projektu, hosting (Vercel domyslnie; Lovable tylko na zyczenie klienta).
 2. Model danych + granice modulow + RLS od dnia 0 (nie doklejana). Multi-tenant? -> `org_id` wszedzie + trigger.
+2b. **Widoki C1 Context + C2 Container PRZED pierwsza linia kodu** w `docs/ARCHITECTURE.md`, w kazdym nowym repo (uzytkownik 2026-11-22: „czlowiek by musial sobie narysowac zanim zacznie budowac”; T0/T1 = minimalne, kilka wezlow; szablon; `state: target`, potwierdzone po pierwszym deployu). Podpowiedz, bez blokady (observe). Katalog widokow i kontrakt: `~/.claude/pg/diagrams.md`.
 3. `mas-quality-init.ps1` -> CI, CLAUDE.md (tier, paradygmat), ADR, PR template, eslint strict, tsconfig base.
 4. Auth, platnosci, i18n, **audit log** (kto/co/kiedy — tak/nie z powodem; faktury/KSeF/medycyna = wymog prawny, dorobienie po fakcie = przepisanie) = decyzje jawne teraz (nie da sie ich tanio cofnac).
 5. Pipeline dziala PRZED feature'ami: deploy + CI + error tracking + smoke e2e + `docs/CRITICAL-PATHS.md` (choc 1 sciezka).

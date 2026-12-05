@@ -138,7 +138,13 @@ function classify(files, changedLines, root) {
     qaUrl = qaGateReady(root);
     if (qaUrl) { optional.delete('qa-reviewer'); reviewers.add('qa-reviewer'); reasons.push(`+qa-reviewer (T3 UI, repo gotowe: docs/CRITICAL-PATHS.md + pg.qa_url — narada D-2026-09-12 opcja C)`); }
   }
-  return { tier, phase, phaseCapped, qaUrl, reasons: reasons.slice(0, 10), reviewers: [...reviewers], optional_reviewers: [...optional] };
+  // OBSERVE (2026-11-24, pg/cases.md VERIFIER-EXISTENCE-AS-AGREEMENT, client-app #78): diff z samych sciezek T0 (docs/plan), ktory
+  // tylko pg.tier_floor podniosl do T2+ -> code/data/ops recenzuja plan (puste wycinki, 13 rund). Bez zmiany recenzentow;
+  // `would_reviewers` = propozycja (product + security) do decyzji uzytkownika na danych z tier.json (ADR-0008).
+  // Bez progu linii: duzy plan (klasa #78) tez ma flage (pg-review r2 ops-1); podloga T2+ jak w opisie (r2 code-1).
+  const floorOnlyDocs = TIER_ORDER.indexOf(floor) >= TIER_ORDER.indexOf('T2') && files.length > 0 && !hasT3Path && files.every((f) => T0_PATH_RX.test(rel(root, f)));
+  const observe = floorOnlyDocs ? { floor_only_docs: true, would_reviewers: ['product-reviewer', 'security-reviewer'] } : {};
+  return { tier, phase, phaseCapped, qaUrl, reasons: reasons.slice(0, 10), reviewers: [...reviewers], optional_reviewers: [...optional], ...observe };
 }
 
 // N1 (landscape, tryb OBSERVE w stop-gate): tier z TRESCI dodanych linii. `src/lib/pay.ts` z wywolaniem platnosci nie

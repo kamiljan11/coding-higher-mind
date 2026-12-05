@@ -57,14 +57,42 @@ Swiadomie poswiecamy: <co jest gorsze, zeby 1-3 dzialaly>
 }
 ```
 
-## Przeplyw danych (diagram)
-<!-- Poziomy C4: Context (system + ludzie + systemy zewnetrzne) zmienia sie TYLKO przy nowej integracji — inna zmiana na nim
-     = mieszanie poziomow; kazdy Container (SPA, edge fn, Postgres, worker) opisywalny 1-2 zdaniami, inaczej to 2 kontenery;
-     domyslnej bazy kazdego kontenera nie rysuj osobno — tylko gdy jest inna niz wspolna. -->
+## Widoki architektury (C4: Context + Container)
+<!-- Katalog widokow, kontrakt i kiedy aktualizowac: ~/.claude/pg/diagrams.md (skill diagrams). Minimum: C1 + C2 ponizej.
+     C1 (dla klienta/biznesu) zmienia sie TYLKO przy nowej roli albo integracji; C2 (dla IT/tech leada) przy nowym kontenerze,
+     magazynie, kolejce, protokole. Systemy zewnetrzne prawdziwa nazwa (payment-gateway, Twilio), nigdy „Zewnetrzne API”; ten sam alias
+     elementu w obu widokach. Zmiana struktury bez zmiany rysunku = podbij confirmed: po sprawdzeniu, ze widok jest dalej prawdziwy.
+     Swiezosc: node ~/.claude/bin/diagram-check.js --repo . (observe; [ARCH-DIAGRAM] na starcie sesji). Inne widoki (sequence,
+     ER, deployment, state) -> docs/diagrams/<widok>.md, tylko gdy ktos zada ich pytanie. Rysuj PRZED pierwsza linia kodu
+     (uzytkownik 2026-11-22), w KAZDYM repo; T0/T1 (landing, male narzedzie) = minimalne C1 + C2, kilka wezlow. Render C4 sprawdz
+     raz na GitHubie/Obsidianie; nie rysuje sie -> fallback flowchart z poziomem w tytule (~/.claude/pg/diagrams.md › Templates). -->
+<!-- view: c1-context | scope: <system> | state: target | confirmed: <YYYY-MM-DD> -->
 ```mermaid
-flowchart LR
-  UI[React] --> Q[TanStack Query] --> SB[(Supabase RLS)]
-  SB --> EF[Edge fn] --> EXT[(Zewnetrzne API)]
+C4Context
+  title System Context — <system>
+  Person(customer, "<rola uzytkownika>", "<co robi>")
+  System(app, "<system>", "<co robi, 1 zdanie>")
+  System_Ext(ext, "<dostawca, np. payment-gateway>", "<po co>")
+  Rel(customer, app, "<czasownik + co>")
+  Rel(app, ext, "<czasownik + co>")
+```
+
+<!-- view: c2-container | scope: <system> | state: target | confirmed: <YYYY-MM-DD> -->
+```mermaid
+C4Container
+  title Container — <system>
+  Person(customer, "<rola uzytkownika>")
+  System_Ext(ext, "<dostawca, np. payment-gateway>")
+  System_Boundary(app, "<system>") {
+    Container(spa, "Web app", "React/Vite", "<UI dla kogo>")
+    Container(fn, "Edge functions", "Deno/Supabase", "<webhooki, wywolania serwerowe>")
+    ContainerDb(db, "Baza", "Postgres/Supabase + RLS", "<glowne dane>")
+  }
+  Rel(customer, spa, "uzywa", "HTTPS")
+  Rel(spa, db, "czyta/zapisuje", "supabase-js, RLS")
+  Rel(spa, fn, "wola", "HTTPS")
+  Rel(fn, ext, "<czasownik + co>", "HTTPS/REST")
+  Rel(ext, fn, "<webhook>", "HTTPS, async")
 ```
 
 ## Gdzie jest…

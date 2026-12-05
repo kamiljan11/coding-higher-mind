@@ -10,5 +10,9 @@
   "recurring_min_repos": 2,
   "recurring_window_days": 28,
   "max_candidates": 5,
+  "important_recurring_fixed_min": 20,
+  "important_recurring_min_repos": 10,
+  "important_noisy_pct": 70,
+  "important_noisy_min_n": 10,
   "decisions": {}
 }

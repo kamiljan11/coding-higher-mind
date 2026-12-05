@@ -26,6 +26,9 @@
 //     slice.json (pg-slice), pliki wycinka roli (pusty wycinek = caly diff) musza byc w `files_read`. Luka -> `read_gaps` w wyniku,
 //     sekcja w raporcie i `would_block` w gates.jsonl (tylko z --final); werdykt BEZ zmian, dopoki dane nie pokaza, ze finderzy pisza pole
 //     (ADR-0008: blokada dopiero po incydencie). Zrodlo: EGM sentinel RESOURCE_UNREADABLE -> not_run.
+// 10. (2026-11-24, pg/cases.md VERIFIER-EXISTENCE-AS-AGREEMENT) minor z agreement == 1 i werdyktem `reproduced` = `note` z
+//     `confirmed: true` (nie must_fix) — takze gdy do weryfikatora wszedl przez `cross_role_overlap`. Wymusza go dopiero zgoda >= 2.
+//     Dotyczy tylko severity ZGLOSZONEJ jako minor (major obnizony przez weryfikatora = must_fix); licznik `stats.confirmed`.
 // Uzycie: node pg-aggregate.js <dir> --repo <sciezka repo> [--tier T2|T3 | --required code,ops] [--final] [--verdicts <plik>] [--json]
 const fs = require('fs');
 const path = require('path');
@@ -165,7 +168,7 @@ function applyVerdicts(groups, verdicts) {
     const after = verdicts.map((v) => v.severity_after);
     if (verdict.verdict === 'reproduced' && verdicts.length === strongest.length && verdicts.every((v) => v.verdict === 'reproduced') && after.every(isSeverity)) {
       const top = after.reduce(maxSeverity);
-      if (SEVERITY_RANK[top] < SEVERITY_RANK[g.severity]) g.severity = top;
+      if (SEVERITY_RANK[top] < SEVERITY_RANK[g.severity]) { g.severity_reported = g.severity; g.severity = top; }
     }
     g.verifier_reason = verdict.reason;
   }
@@ -177,7 +180,14 @@ function decide(groups) {
     const verified = g.verdict === 'reproduced';
     const refuted = g.verdict === 'not_reproduced';
     if (refuted) g.decision = 'dropped';
-    else if (g.agreement >= MIN_AGREEMENT_FOR_BLOCKER || verified) g.decision = g.severity === 'blocker' ? 'blocker' : 'must_fix';
+    else if (g.agreement >= MIN_AGREEMENT_FOR_BLOCKER) g.decision = g.severity === 'blocker' ? 'blocker' : 'must_fix';
+    // Minor z 1 dzialu + `reproduced` = note `confirmed` (regula 10, pg/cases.md VERIFIER-EXISTENCE-AS-AGREEMENT): weryfikator
+    // potwierdza, ze defekt ISTNIEJE, nie ze nakladajace sie findings (regula 8) to TEN SAM defekt — #78 client-app: 16/17 must_fix
+    // z nakladek w jednym pliku planu, 4 rundy REQUEST CHANGES bez blokera. Major/blocker po `reproduced` jak dotad.
+    // Tylko minor ZGLOSZONY jako minor: major/blocker obnizony przez weryfikatora do minor dalej must_fix (pg-review ops-1
+    // 2026-11-24: inaczej jeden werdykt `severity_after: minor` zamienial samotnego majora w APPROVE).
+    else if (verified && g.severity === 'minor' && !g.severity_reported) { g.decision = 'note'; g.confirmed = true; }
+    else if (verified) g.decision = g.severity === 'blocker' ? 'blocker' : 'must_fix';
     else g.decision = 'note';
     // minor zgloszony przez 1 dzial = note BEZ weryfikacji (audyt PG 2026-10-06 #6/#7: r27 15/23 findings to minor; kazdy
     // szedl do weryfikatora (3 calls/finding z 40), a `reproduced` robil z niego must_fix -> petla fixow). Werdykt, jesli
@@ -199,9 +209,9 @@ function renderMarkdown(result) {
   const lines = [`# pg-review · agregacja (${result.roles.join(', ') || 'brak rol'}) — ${shown}`, ''];
   if (result.incomplete.length) lines.push('**INCOMPLETE — recenzja nie jest kompletna, werdykt nie moze byc APPROVE:**', ...result.incomplete.map((x) => `- ${x}`), '');
   lines.push(`Findings: ${result.stats.total} zgloszonych, ${result.stats.rejected} odrzuconych (brak dowodu/pol), ${result.stats.groups} po dedupe.`);
-  lines.push(`Decyzje: ${result.stats.blocker} blocker, ${result.stats.must_fix} must_fix, ${result.stats.note} note, ${result.stats.dropped} dropped (weryfikator)${pending ? `, ${pending} czeka na weryfikatora (--final)` : ''}.`, '');
+  lines.push(`Decyzje: ${result.stats.blocker} blocker, ${result.stats.must_fix} must_fix, ${result.stats.note} note${result.stats.confirmed ? ` (w tym ${result.stats.confirmed} potwierdzonych minorow, regula 10)` : ''}, ${result.stats.dropped} dropped (weryfikator)${pending ? `, ${pending} czeka na weryfikatora (--final)` : ''}.`, '');
   for (const g of result.findings) {
-    lines.push(`- **[${g.decision}] ${g.severity} ${g.rule_id}** ${g.file}:${g.line_range[0]}-${g.line_range[1]} (zgoda: ${g.roles.join('+')}${g.verdict ? `, verifier: ${g.verdict}` : ''})`);
+    lines.push(`- **[${g.decision}] ${g.severity} ${g.rule_id}** ${g.file}:${g.line_range[0]}-${g.line_range[1]} (zgoda: ${g.roles.join('+')}${g.verdict ? `, verifier: ${g.verdict}` : ''}${g.confirmed ? ', potwierdzony minor: --decide fixed albo kept_note, bez nowej rundy' : ''}${g.cross_role_overlap.length ? `, nakladka: ${g.cross_role_overlap.join('+')}` : ''})`);
     lines.push(`  ${g.claim}`);
     lines.push(`  dowod: ${String(g.evidence).split('\n')[0].slice(0, 200)}`);
     if (g.verifier_reason) lines.push(`  verifier: ${g.verifier_reason}`);
@@ -254,7 +264,7 @@ function aggregate(dir, verdictsPath, opts) {
   const verdict = incomplete.length ? VERDICT.INCOMPLETE : count('blocker') || count('must_fix') ? VERDICT.REQUEST_CHANGES : VERDICT.APPROVE;
   return {
     roles, findings, rejected, questions, incomplete, required_roles: o.requiredRoles || [],
-    stats: { total: all.length + rejected.length, rejected: rejected.length, groups: groups.length, blocker: count('blocker'), must_fix: count('must_fix'), note: count('note'), dropped: count('dropped') },
+    stats: { total: all.length + rejected.length, rejected: rejected.length, groups: groups.length, blocker: count('blocker'), must_fix: count('must_fix'), note: count('note'), dropped: count('dropped'), confirmed: groups.filter((g) => g.confirmed).length },
     needs_verification: needsVerification,
     read_gaps: readGaps(dir, roleFiles),
     verdict,
@@ -270,7 +280,7 @@ function requiredRolesFromArgs(args) {
   return [];
 }
 
-module.exports = { aggregate, readGaps, dedupe, validateRoleFile, decide, roleOfAgent, requiredRolesFromArgs, MIN_AGREEMENT_FOR_BLOCKER, VERDICT };
+module.exports = { aggregate, renderMarkdown, readGaps, dedupe, validateRoleFile, decide, roleOfAgent, requiredRolesFromArgs, MIN_AGREEMENT_FOR_BLOCKER, VERDICT };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

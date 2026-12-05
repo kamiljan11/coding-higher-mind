@@ -270,7 +270,7 @@ Combine the overdue tasks (from A4) and failed tasks (from A5) into one list.
 
 **Do NOT call `update_scheduled_task` to schedule a catch-up fireAt.** That call is exactly what has now
 killed at least 6 sessions of this family (08-31 ×2, 09-05 ×3, 09-06, and again 09-08 session
-`local_e1449d51` — confirmed dead immediately after 2 such calls, no closing report). The 3-minute
+`<id>` — confirmed dead immediately after 2 such calls, no closing report). The 3-minute
 one-time-fireAt catch-up mechanism this section used to describe is retired; do not re-invent it.
 
 For each task in the combined list:
@@ -475,7 +475,7 @@ MODEL ROUTING: this task should run on claude-sonnet-5 — never Opus (12x/day) 
   uzytkownik-authorized → new maintenance section added below (expires 2026-09-06), executable under gate rule 3's
   authorization exception. Gate rule 3 extended the same day with that exception (single named task + quoted
   dated authorization; deletions never covered).
-- 2026-08-24 — Section EXECUTED by the 13:19Z watchdog run (session local_e7968f8a): both
+- 2026-08-24 — Section EXECUTED by the 13:19Z watchdog run (session <id>): both
   `update_scheduled_task` calls returned "updated: disabled" (13:40:03Z / 13:40:09Z; the calls sat ~20 min
   in a permission wait, which is why the 13:26Z daily-cowork-session-sync still saw them enabled) and the
   follow-up `list_scheduled_tasks` confirmed both disabled. Steps 4-5 (log line + SELF-CLEAN) could not run
@@ -566,7 +566,7 @@ impossible to satisfy and has been corrected at source.
 This rule exists because four consecutive passes (2026-09-03 14:10Z, 20:23Z, 22:45Z and 2026-09-04
 14:04Z) each spent budget re-reporting "tail-marker displacement" as a NEW / FAILED / unfixed open
 item, escalating it to self-evolution-cycle and uzytkownik. It was never a fault. One writer
-(`github-lovable-sync`, session `local_b5d844ac`) even distorted its own append to comply with the
+(`github-lovable-sync`, session `<id>`) even distorted its own append to comply with the
 impossible instruction.
 
 **The only condition worth reporting is the guard line being ABSENT from a file that should have
@@ -583,7 +583,7 @@ Added by self-evolution-cycle 34, 2026-09-07. **This supersedes and widens the n
 further up this file** ("Do not fix *this* by calling `update_scheduled_task`"), which was scoped to
 the self-recovery-verification subsection and was demonstrably read past.
 
-**Evidence that the narrow version failed.** On 2026-09-06, session `local_cea65f74` — a run of THIS
+**Evidence that the narrow version failed.** On 2026-09-06, session `<id>` — a run of THIS
 task — called `update_scheduled_task` while investigating mas-learning-system-sync's checkpoint state.
 Its transcript truncates immediately after the call with no closing report: the process died mid-run.
 That is the identical signature that killed self-evolution-cycle 31 on 2026-08-31 and caused the
