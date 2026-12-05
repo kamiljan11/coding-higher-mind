@@ -255,3 +255,40 @@ MODEL ZAGROZEN: bash-guard lapie POMYLKI i WSTRZYKNIECIA (agent wykonujacy cudza
 - Wpis `blocked` (nowy cykl / warstwy) niesie `items` (max 20: `cykl: a -> b ...`, `plik:linia -> cel`) — przed 2026-11-02 bez nich, 2 blokady workshop-app-tyrestatus 2026-10-26 nie da sie ocenic po fakcie.
 - Sukces zmiany (przeglad 2026-11-07 i kolejne): w repo z wpisanym `shared` zero `SEKRET table` na tabelach przekrojowych; pozostale sygnaly = tabele domenowe (np. vehicles: `owners` + RPC/widok), kazdy oceniony recznie jako realny albo falszywy. Tabela w `owners` i `shared` naraz = problem w `skipped SEKRET config/analiza`.
 - Przeglad razem z arch-observe 2026-11-07. Awans SEKRET do blokady: incydent w `pg/cases.md` + ADR (ADR-0008 krok 7).
+
+## leftovers-observe: co sesja zostawia po sobie (2026-12-05, ADR-0024, observe)
+- Procesy: tylko Linux (`/proc`); brak `/proc` = „niezmierzone” w logu, nie zero. Liczy wylacznie proces, ktorego rodzicem jest
+  init albo `systemd` (osierocony), uruchomiony po starcie sesji, z `cwd` w katalogu sesji albo jej scratchpadzie. NIE widzi:
+  procesow w tle nadal podpietych pod sesje (zadania `run_in_background`, serwery MCP — nie da sie ich tanio odroznic),
+  procesu, ktory zmienil `cwd` poza katalog sesji, kontenerow `docker compose`, budzikow i zadan zaplanowanych, worktree.
+- Przypisanie po `cwd`: dwie sesje w tym samym katalogu (ten sam checkout bez worktree) widza nawzajem swoje osierocone procesy
+  uruchomione po starcie starszej z nich. Sesja w `$HOME` albo katalogu plytszym niz 3 poziomy nie dostaje zadnego procesu.
+  Serwer celowo odlaczony (`nohup`, `setsid`) wyglada jak osierocony — komunikat kaze zostawic to, co jest jeszcze potrzebne.
+- Start procesu = czas startu systemu (`btime` z `/proc/stat`) + pole 22 z `/proc/<pid>/stat` w tykach 100 Hz (`getconf CLK_TCK`
+  na laptopie = 100; inna wartosc przesuwa czas). Brak ktorejs z liczb = proces nieprzypisany. Start sesji = znacznik 1. linii
+  transkryptu (brak = bez filtra czasu).
+- Pliki: scratchpad sesji (`/tmp/claude-<uid>/<katalog>/<sid>`, uklad Claude Code 2.1.x — zmiana ukladu = 0 MB bez bledu)
+  i katalogi `pg-review-*` nazwane w ostatnich 8 MB transkryptu (starsze nazwy z pliku stanu, max 30). Nazwa katalogu wymieniona
+  w transkrypcie, ale utworzona przez inna sesje, liczy sie jako wlasna. `du` z limitem 3 s na katalog i 10 s lacznie; przekroczenie = sygnal „za duzy do zmierzenia” bez rozmiaru.
+  Prog sygnalu 500 MB lacznie. Rendery i pliki robocze poza tymi dwoma miejscami sa niewidoczne.
+- Sygnal dla modelu: raz na nowa pozostalosc (nowy pid albo podwojenie rozmiaru), nie czesciej niz co 30 min; drugi Stop ma
+  `stop_hook_active` i jest pomijany. Hook niczego nie usuwa. Stan: 1 plik JSON na sesje w `logs/leftovers-observe/` (bez sprzatania).
+- Nadpisania `PG_LEFTOVERS_*` (testy) dzialaja tylko w katalogu tymczasowym; kto ustawi hookowi takze `TMPDIR`, obejdzie to
+  (ta sama granica co `PG_GATE_LOG`). Nazwy katalogow tylko w ksztalcie `pg-review-RRRRMMDD-<czesci z liter i cyfr>`.
+- Wpis w `gates.jsonl` niesie pid i NAZWE komendy (bez argumentow) oraz nazwy katalogow — tyle wystarcza do oceny falszywego
+  sygnalu; `gates.jsonl` trzyma ok. 2 tygodnie, wiec probe do przegladu 2026-12-22 trzeba zebrac z biezacych generacji logu.
+- `--report`: exit 2 takze wtedy, gdy nic nie znaleziono, ale pomiar sie nie udal (brak `/proc`).
+- Wpiecie przez `pg-wire.js --apply` (fraza CONTROL_PLANE); do tego czasu guard_health HOOK_WIRING jest czerwony, a start sesji
+  podpowiada `pg-wire.js --export` — NIE uruchamiac: eksport nadpisalby migawke starym `settings.json` i cofnal wpiecie.
+
+## background-report: co dziala w tle na maszynie (2026-12-05, ADR-0024, observe)
+- Lista, nie werdykt: skrypt nie wie, ktory projekt jest wstrzymany ani czy serwer jest potrzebny (most sekretow, n8n i baza
+  shop-app tez sa na liscie). Niczego nie zatrzymuje.
+- Kontenery: `docker ps` + `docker stats --no-stream` (ok. 2 s przy 48 kontenerach); RAM = chwilowe uzycie, CPU = chwilowy procent.
+  Stos = etykieta projektu compose; katalog z etykiety `working_dir` (stosy `supabase start` jej nie maja = „katalog nieznany”).
+- Procesy: starsze niz prog, z katalogiem roboczym albo binarka w `$HOME`, RAM >= 200 MB albo CPU >= 5 % (srednia z calego zycia
+  procesu wg `ps`, nie chwilowa). Pomija aplikacje (`~/.local/share/Steam`, `~/.config/Claude`, `~/snap`), wszystko spoza `$HOME`
+  (przegladarka, uslugi systemowe) i kazdy proces, ktory ma nad soba zywa sesje Claude. Proces projektu uruchomiony z `/usr/bin`
+  z katalogu poza `$HOME` jest niewidoczny.
+- GPU: tylko `nvidia-smi`; na laptopie go nie ma, wiec GPU jest „niezmierzone” (zintegrowana grafika bez licznika per proces).
+- Exit 1 = cos jest na liscie (prawie zawsze); w `guard_health` to wiersz informacyjny, nigdy RED.

@@ -45,6 +45,32 @@ Kazdy punkt ma `how_to_check`; finding bez wykonanej komendy w `evidence` nie is
 7. **Consistency**: konwencje sasiednich plikow > preferencje autora; brak nowego wzorca bez ADR. `ls` katalogu, porownaj
 8. **Docs**: README gdy zmiana setup/env/komend; ADR gdy architektura; CHANGELOG tylko w PR wydania (release). `git diff --name-only | rg "README|CHANGELOG|docs/"`
 
+## Sprzatanie po sobie (koniec zadania; observe, ADR-0024)
+uzytkownik 2026-12-05: „zostawiamy po sobie czesto jakies smieci, procesy”. Zadanie nie jest skonczone, dopoki sesja nie posprzata
+tego, co SAMA utworzyla. Pomiar: `node ~/.claude/hooks/leftovers-observe.js --report --sid <id sesji> --cwd <katalog sesji>
+--transcript <plik>` (exit 1 = cos zostalo); ten sam pomiar hook Stop podaje sam, gdy pojawi sie nowa pozostalosc.
+1. **Zakres = tylko wlasne.** Procesy w tle i serwery deweloperskie uruchomione w tej sesji, jej projekty `docker compose`,
+   budziki/monitory, worktree, pliki tymczasowe i rendery robocze, katalogi `pg-review-*` swoich przebiegow. Pliki uzytkownika
+   i innych sesji (inny worktree, cudzy pid, `~/D`, vault) = nie dotykasz. Nie wiesz, czyje = zostaw i wymien w raporcie.
+2. **Najpierw lista** co i ile (sciezka + rozmiar, pid + komenda), dopiero potem sprzatanie.
+3. **Pliki do kosza** (`gio trash <sciezka>`), nie `rm`. Trwale usuniecie i oproznianie kosza tylko za zgoda uzytkownika.
+   Kosz dziala w katalogu domowym (`~/.cache`: sprawdzone 2026-12-05, exit 0), NIE dziala w `/tmp` (tmpfs: „Trashing on system
+   internal mounts is not supported”, exit 1). Scratchpad sesji w `/tmp` zostaje (znika przy restarcie); gdy jest duzy
+   (tmpfs zajmuje pamiec RAM), wymien go w raporcie z rozmiarem i usun wskazane wlasne pliki dopiero za zgoda uzytkownika.
+4. **Proces** konczysz tylko wtedy, gdy TA sesja go uruchomila: komenda z `cat /proc/<pid>/cmdline | tr '\0' ' '` jest ta sama,
+   ktora sam wywolales w tej sesji (wiesz, po co). Sam katalog (`cwd`) nie jest dowodem — hook przypisuje wlasnie po nim.
+   Najpierw `kill <pid>` (TERM), `-9` dopiero gdy nie zejdzie.
+5. **Jeszcze potrzebne zostaje**: katalog `pg-review` do scalenia zmiany, ktorej dotyczy (dowod dla merge); worktree z otwartym
+   PR; serwer, o ktory uzytkownik prosil. Worktree po scalonym PR: `git worktree remove` (regula PR-ow w CLAUDE.md).
+   `docker compose down` zawsze BEZ `-v` (wolumeny = dane); usuniecie wolumenu tylko za zgoda uzytkownika.
+6. **W raporcie** jedna linia: co posprzatane, co zostalo i dlaczego.
+7. **Tlo calej maszyny** (RAM / CPU / GPU; uzytkownik 2026-12-05): `node ~/.claude/bin/background-report.js` wypisuje stosy kontenerow
+   i procesy projektowe dzialajace dluzej niz 6 h: co, od kiedy, ile RAM i CPU, z jakiego katalogu. Uruchom na koncu sesji,
+   w ktorej stawiales kontenery albo serwery; co tydzien robi to `guard_health`. Skrypt niczego nie zatrzymuje. Zatrzymanie
+   cudzego albo starego stosu (`docker compose stop`, `supabase stop` — odwracalne) tylko po pokazaniu listy i za zgoda uzytkownika.
+   Uslugi stale ZOSTAJA i nie sa kandydatami: most sekretow (`infisical-standby`), n8n, baza shop-app (`notatki maszyn (prywatne)` › Gdzie co jest).
+Poza zakresem: stare pozostalosci na dysku (`~/.cache`, kosz, rendery sprzed tej sesji) — sprzatanie historii tylko na prosbe uzytkownika.
+
 ## Definition of Done — deklaracja koncowa (w raporcie, z dowodem)
 - Komendy + exit code: lint, tsc, testy (nie „przeszlo").
 - Tier i lista recenzentow, ktorzy realnie sie odpalili; findings: naprawione / odrzucone z powodem.

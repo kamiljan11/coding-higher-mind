@@ -23,23 +23,41 @@ w tej sesji: `client-app-orders` ma lokalna bramke `scripts/gates/run.mjs` (orig
 - Nie dotyczy bramek, ktorych wartosc polega na tym, ze sa OBCE wykonawcy (`pg/models.md`: sygnal, ktorego agent nie zzieleni sam):
   CI jako niezalezny swiadek zostaje, zmienia sie tylko to, GDZIE biegnie (wlasny runner zamiast platnych minut), nie CZY biegnie.
 
-**Lekcje wlasnego runnera (z przelaczania `client-app-orders`, stan 2026-12-05: 2 runnery postawione, `quality.yml` jeszcze na
-`ubuntu-latest`; do potwierdzenia po przelaczeniu):** tylko repo prywatne (publiczne repo + fork = obcy kod na laptopie);
-porty i nazwy projektow odizolowane od lokalnego stacku deweloperskiego; zero `sudo` w workflow; powrot przez zmienna repo
-(`runs-on` z `vars`, bez commita).
-Warunki OTWARTE, bez ktorych wzorzec nie wchodzi do szablonu (recenzja ops 2026-12-05): runner jako osobny uzytkownik systemu
-albo kontener, bez dostepu do katalogu sekretow i kluczy SSH wlasciciela; czysty katalog roboczy na kazde zadanie; workflowy
-niosace sekrety (`pg-review.yml`, `claude-review.yml` z tokenem OAuth) zostaja na runnerze hostowanym; odpowiedz na pytanie,
-co robi bramka merge, gdy laptop spi. Szablon `templates/repo/.github/workflows/` zostaje bez zmian do czasu, az przelaczenie
-`client-app-orders` pokaze, ze wzorzec dziala (przeglad).
+**Wlasny runner — korekta 2026-12-05 (po recenzji security `client-app-orders#117`, `~/.cache/pg-review-20261205-041253`,
+finding `SELF-HOSTED-RUNNER-UNSANDBOXED`):** runner self-hosted postawiony wprost na laptopie jako glowny uzytkownik to
+BLOKER, nie wzorzec. Kod PR (`npm ci` ze skryptami instalacyjnymi zaleznosci, testy, build) dostaje wtedy odczyt mostu
+sekretow, `~/.claude`, kluczy i roota przez grupe docker, a runner jest trwaly (zatruty przebieg zostaje dla kolejnych PR).
+Stan wg sesji „Domena kamiljan.com” (nie sprawdzany w tej sesji): runnery wylaczone, zmienna repo usunieta.
+Regula: **zadnego runnera na hoscie z sekretami.** Wzorzec ROZWAZANY (decyzja uzytkownika jeszcze nie zapadla, zero przebiegow):
+runner w maszynie wirtualnej na laptopie (KVM) z wlasnym Dockerem, bez folderow hosta, z zapora na interfejsie VM — wyjscie
+tylko do internetu, zablokowany localhost hosta (most sekretow, n8n), siec lokalna i Tailscale.
+Warunki, bez ktorych wzorzec nie wchodzi do zadnego repo ani do szablonu:
+- tylko repo prywatne, guard na forki; tylko zdarzenie `pull_request`; galaz domyslna zawsze na runnerze hostowanym;
+- tylko joby bez sekretow; workflowy niosace sekrety (`pg-review.yml`, `claude-review.yml` z tokenem OAuth) zostaja na hostowanym;
+- `runs-on` z przelacznika w zmiennej repo (powrot bez commita; brak zmiennej = `ubuntu-latest`);
+- rozni klienci = osobna VM albo reset do migawki miedzy klientami;
+- przekazanie repo klientowi = wyrejestrowanie runnera (bez zmiennej workflow sam wraca na `ubuntu-latest`);
+- check WYMAGANY do scalenia zostaje na runnerze hostowanym: VM stoi na komputerze, na ktorym agent ma roota (grupy docker,
+  kvm), wiec przebieg w VM nie jest swiadkiem obcym wykonawcy (`pg/models.md`). Runner w VM moze dawac tylko wczesny, niewymagany
+  sygnal — to ogranicza oszczednosc i jest czescia decyzji uzytkownika (recenzja security 2026-12-05);
+- odpowiedz na pytanie, co robi bramka merge, gdy laptop spi.
+Tansze od runnera i bez ryzyka (wchodzi do szablonu ta zmiana): `concurrency` z `cancel-in-progress` dla PR w
+`quality.yml` — nowy push na PR przerywa poprzedni przebieg. `mutation.yml` celowo BEZ tego bloku: reaguje tez na etykiety,
+a job ma warunek na poziomie joba — przebieg wywolany inna etykieta anulowalby pomiar i zakonczyl wymagany check jako pominiety
+(recenzja ops 2026-12-05, niesprawdzone na zywym GitHubie). Przypadek wg tej samej sesji (niemierzone tutaj): `client-app-orders`
+202 przebiegi w 7 dni, ok. 6 na PR.
+Koszt runnera wlasnego: GitHub zapowiedzial oplate 0,002 USD/min za runnery self-hosted od 2026-03-01 i ja odroczyl bez
+nowej daty (zrodla: changelog GitHuba 2025-12-16, The Register 2025-12-17; stan na 2026-12-05 niepotwierdzony w dokumentacji
+cennika) — przeliczyc oplacalnosc, gdy wroci.
 
-**Odrzucone:** od razu `runs-on: ${{ vars.RUNNER }}` w szablonie — wzorzec jeszcze nie przeszedl ani jednego pelnego przebiegu,
+**Odrzucone:** runner na hoscie (blad tej decyzji w wersji z rana 2026-12-05: 2 runnery staly juz na laptopie, zanim recenzja
+security je zatrzymala). Od razu `runs-on: ${{ vars.RUNNER }}` w szablonie — wzorzec nie przeszedl ani jednego przebiegu,
 a blad w szablonie CI trafia do kazdego nowego repo. Wylaczenie CI na rzecz samych lokalnych bramek — traci niezaleznego swiadka.
 Hook liczacy minuty — za drogo wobec jednego przypadku.
 
 **Kryterium przegladu 2026-12-22:** rachunek Actions za grudzien vs listopad (111,20 USD) po przelaczeniu `client-app-orders`;
-czy runner przeszedl >= 10 przebiegow bez recznej interwencji -> wtedy wzorzec `runs-on` z `vars` do szablonu (osobna zmiana,
-recenzja ops + security). Liczba nowych mini-designow z odpowiedzia na A.6b.
+decyzja uzytkownika o runnerze w VM; jesli zapadnie i VM przejdzie >= 10 przebiegow bez recznej interwencji -> wzorzec `runs-on`
+z `vars` do szablonu (osobna zmiana, recenzja ops + security). Ile przebiegow oszczedzilo `cancel-in-progress`. Liczba nowych mini-designow z odpowiedzia na A.6b.
 
-**Znane granice:** laptop jako runner = CI stoi, gdy laptop spi albo uzytkownik gra (usluga gaming-guard zamraza ciezka prace);
-PR czeka wtedy na bramke. „Bezpiecznie” ocenia czlowiek/recenzent, nie skrypt.
+**Znane granice:** runner w VM na laptopie (jesli decyzja zapadnie) = CI dla PR stoi, gdy laptop spi albo uzytkownik gra (usluga
+gaming-guard zamraza ciezka prace); PR czeka wtedy na bramke. „Bezpiecznie” ocenia czlowiek/recenzent, nie skrypt.
