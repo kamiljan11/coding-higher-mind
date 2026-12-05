@@ -119,4 +119,5 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/adr/0020-zamkniecie-strumienia-po-dwoch-czystych-rundach.md` | ADR-0020: Strumien pracy zamykany dopiero po dwoch czystych rundach (narzedzie w protokole orkiestratora) |
 | `pg/adr/0021-sygnal-presji-w-rozmowie.md` | ADR-0021: Sygnal przy nacisku na zmiane zdania (prompt-guard, bez blokady) |
 | `pg/adr/0022-karta-taska-plan-wykonawczy-observe.md` | ADR-0022: Karta kroku planu wykonawczego i straznik w trakcie (observe) |
+| `pg/adr/0023-lokalnie-gdzie-sie-da-koszty-observe.md` | ADR-0023: Lokalnie, gdzie sie da — koszty produkcyjne (observe) |
 
