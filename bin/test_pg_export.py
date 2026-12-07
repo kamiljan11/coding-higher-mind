@@ -38,6 +38,17 @@ mixed = [x for x in exp.scan("<owner>: shop-app i ~/x", "f") if not exp.deny_all
 check("wyjatek denylisty po tokenie: uzytkownik w linii nie przepuszcza klienta ani sciezki", len(mixed) >= 2, repr(mixed))
 check("denylista: lapie linuksowa sciezke domowa", bool(exp.scan("~/x", "f")), "brak trafienia")
 check("denylista: fikstura /home/user/ przechodzi", not exp.scan("rm -rf /home/user/x", "f"))
+# 2026-12-07 gap audit: CI VM goes public, its private repo list does not; the guest user path is not a person.
+check("denylista: uzytkownik goscia VM CI /home/ci/ przechodzi", not exp.scan("cd /home/ci/runner-1", "f"))
+check("denylista: home/cix (inny uzytkownik) dalej lapany", bool(exp.scan("/home/" + "cix/x", "f")))
+check("eksport: tools/ci-vm/repos.conf (prywatne nazwy repo) wykluczony", exp.skip_file("tools/ci-vm/repos.conf"))
+check("eksport: reszta tools/ci-vm wchodzi", not exp.skip_file("tools/ci-vm/gen_jit.py") and "tools/ci-vm" in exp.DIRS)
+_lan = exp.substitute("CI_VM_EXTRA_BLOCKED=\"192.168.1.27:8222\" drop 192.168.0.0/16")[0]
+check("substytucja: trzeci oktet LAN wlasciciela zmieniony, CIDR nietkniety", "192.168.3." not in _lan and "192.168.0.0/16" in _lan, _lan)
+check("eksport: node_modules qa-matrix wykluczone", exp.skip_file("tools/qa-matrix/node_modules/playwright/package.json"))
+with open(os.path.join(HERE, "..", "pg", "public", "tools", "ci-vm", "repos.conf"), encoding="utf-8") as _rc:
+    _rc_lines = [ln for ln in _rc if ln.strip() and not ln.lstrip().startswith("#")]
+check("eksport: publiczny szablon repos.conf bez nazw repo", not _rc_lines, repr(_rc_lines))
 
 # pg/INDEX.md w eksporcie (r11 code/security): tylko linie, ktorych sciezki `...` sa w eksporcie — fail-closed takze dla prozy.
 idx = ("# PG\nNarzedzia: `bin/README.md`.\n| Plik | Wlasciciel |\n|---|---|\n| `pg/GLOSSARY.md` | slownik |\n"

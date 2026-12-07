@@ -148,6 +148,11 @@ try {
     const a = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'adr-review-due.js'), '--repo', cwd], { encoding: 'utf8', timeout: 4000, windowsHide: true, env: CHILD_ENV });
     if (a.status === 1) tail.push(String(a.stdout || '').trim().slice(0, 400) + ' — zaktualizuj status/wynik przegladu w ADR, gdy dotykasz tej decyzji.');
     else if (a.status !== 0) require('./lib/gate-log').log({ hook: 'session-context', event: 'skipped', reason: `adr-review-due: ${a.error ? a.error.code : 'exit ' + a.status} ${String(a.stderr || '').slice(0, 100)}`, target: cwd });
+    // Start pracy w projekcie (uzytkownik 2026-12-05): CI VM podpiete/wlaczone, stare worktree, duplikaty klonow. Observe, offline.
+    const p = require('child_process').spawnSync('python3', [path.join(__dirname, '..', 'bin', 'project-start.py'), '--repo', cwd], { encoding: 'utf8', timeout: 4000, windowsHide: true, env: CHILD_ENV });
+    const ptxt = String(p.stdout || '').trim();
+    if (p.status === 1 && ptxt) tail.push(ptxt.slice(0, 1200));
+    else if (p.status !== 0) require('./lib/gate-log').log({ hook: 'session-context', event: 'skipped', reason: `project-start: ${p.error ? p.error.code : 'exit ' + p.status} ${String(p.stderr || '').slice(0, 100)}`, target: cwd });
   }
 } catch (e) { /* brak arch-check = brak raportu, sesja startuje normalnie */ }
 // Pieczec warstwy kontrolnej (landscape #11): rozjazd = ktos/cos zmienilo bramki poza swiadomym oknem. Ostrzezenie, nie blokada.

@@ -1,0 +1,13 @@
+# Runs inside the VM's own network namespace (owned by the unprivileged user, outside the guest: guest root cannot change it).
+# The guest reaches the public internet only. Dropped: this laptop (loopback, its LAN/Tailscale/Docker addresses), the home LAN,
+# Tailscale (100.64/10), link-local. The only loopback traffic allowed is the reply side of the SSH forward (port 2222).
+table inet vmfw {
+  chain out {
+    type filter hook output priority 0; policy accept;
+    oifname "lo" tcp sport 2222 accept
+    oifname "lo" tcp dport 2222 accept
+    oifname "lo" counter drop
+    ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } counter drop
+    meta nfproto ipv6 counter drop
+  }
+}

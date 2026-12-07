@@ -61,3 +61,43 @@ z `vars` do szablonu (osobna zmiana, recenzja ops + security). Ile przebiegow os
 
 **Znane granice:** runner w VM na laptopie (jesli decyzja zapadnie) = CI dla PR stoi, gdy laptop spi albo uzytkownik gra (usluga
 gaming-guard zamraza ciezka prace); PR czeka wtedy na bramke. „Bezpiecznie” ocenia czlowiek/recenzent, nie skrypt.
+
+**Decyzja 2026-12-05 (uzytkownik wybral „Jednorazowa VM”, sesja <id>):** wzorzec runnera w VM wszedl do `client-app-orders`
+(PR #117) jako jednorazowa VM na job: JIT runner (jednorazowa konfiguracja z GitHub API, token tylko na hoscie przez most
+Infisical) + qemu `-snapshot` (zapisy goscia znikaja po jobie) + nftables poza gosciem. Zrodlo prawdy: `tools/ci-vm/`
+(README = model zagrozen, instalacja, incydent, odbudowa od zera), skill `ci-vm`, testy `bin/test_ci_vm.py`.
+Stan warunkow z listy wyzej:
+- repo prywatne + guard na forki: tak, dwie warstwy (`runs-on` w workflow + odmowa w `gen_jit.py` na hoscie, bo PR moze
+  zmienic workflow; recenzja security `~/.cache/pg-review-20261205-072237-civm`);
+- tylko `pull_request`, galaz domyslna na hostowanym: tak; tylko joby bez sekretow: tak (`pg-review.yml`, `claude-review.yml`
+  na hostowanym); przelacznik w `vars`: tak; rozni klienci: kazdy job = swieza VM z czystego obrazu;
+- **check wymagany do scalenia: OTWARTE.** W `client-app-orders` joby Quality Gate z PR biegna w VM. Decyzja uzytkownika per repo,
+  czy to wystarcza, czy wymagany check zostaje na hostowanym (wtedy oszczednosc mniejsza);
+- laptop spi: joby czekaja w kolejce GitHuba do 24 h, `resume_jobs.py` co 15 min ponawia zgubione.
+Szablon `templates/repo` nadal BEZ przelacznika `runs-on` (kryterium przegladu wyzej: >= 10 przebiegow bez recznej
+interwencji; 2026-12-05 byly interwencje: brak `psql` w obrazie, zepsuty kontener po zabiciu qemu). Wyrazenie do recznego
+wklejenia: `tools/ci-vm/README.md` › Connect a repository.
+Koszt (GitHub Billing API, nie z pamieci): listopad 2026 110,94 USD, w tym `client-app-orders` 69,86 USD, `workshop-app`
+24,65 USD. Pomiar efektu = rachunek grudnia przy przegladzie 2026-12-22.
+
+**Decyzja 2026-12-06 (uzytkownik: „jak pracujemy nad jakims projektem to nie chcemy ponosic niepotrzebnych kosztow, wiec PG tego
+powinien pilnowac”):** bramka pre-push `CI_MINUTES` BLOKUJE od razu, bez fazy observe, bo incydent kosztowy juz byl (listopad
+110,94 USD). Blok dostaje push do PRYWATNEGO repo GitHub z workflowami Actions, ktore nie jest w `tools/ci-vm/repos.conf` ani w
+`tools/project-start/hosted-ok.conf` (wpisy z powodem dodaje tylko uzytkownik). Przechodza: repo publiczne (darmowe minuty),
+remote spoza GitHuba, repo bez workflowow. Prywatnosc sprawdza anonimowe `GET /repos/X` (404 = prywatne). Blad API albo sieci
+to blad narzedzia: push idzie, a w gates.jsonl zostaje `skipped` (ADR-0008). Wyjatek na jeden push to ALLOW_CI_MINUTES,
+poziom C (tylko fraza uzytkownika), z wpisem `bypass`. Zrodlo: `bin/project-start.py` › `push_check`, wpiecie w `git-hooks/pre-push`
+PRZED wyjatkiem ALLOW_MAIN. Start sesji w repo z workflowami i bez remote'a daje ostrzezenie przed pierwszym pushem.
+Kryterium przegladu 2026-12-22 dochodzi: liczba `blocked` CI_MINUTES i bypassow w gates.jsonl. Wiecej niz 3 bypassy
+w tygodniu dla jednego repo = podpiac je do VM albo wpisac do hosted-ok.
+Granice: bramka nie widzi jobow z harmonogramu (`schedule`), recznych uruchomien w UI GitHuba ani commitow z UI.
+Werdykt prywatnosci trzyma cache `logs/ci-minutes-privacy.json` (swiezy werdykt 1 dzien; starszy tylko przy bledzie API). Przy bledzie API (limit, brak sieci) bramka bierze
+starszy werdykt z cache, a zmienne proxy z srodowiska sa ignorowane (recenzja 2026-12-06, SEC-4). Listy `repos.conf` i
+`hosted-ok.conf`, cache oraz wylacznik `pg/ci-minutes.off` sa w `hooks/lib/protected-paths.js`, bez nadpisywania przez env.
+Push, ktory tylko kasuje refy, nie jest sprawdzany. Aliasy hosta SSH rozwiazuje `ssh -G`.
+Sprawdzenie biegnie w `env -i` (PATH, HOME, LANG) i `python3 -I`, wiec zmienne sesji (proxy, SSL_CERT_*, OPENSSL_CONF)
+nie wymuszaja bledu narzedzia. Bramka nadal przepuszcza (swiadomie, bo blad narzedzia != blok) pierwszy push repo nieobecnego
+w cache przy bledzie API oraz remote po surowym IP. `HOME=<inny>` omija wszystkie git-hooki PG (granica ogolna, nie tej bramki). Workflowy liczone sa z drzewa roboczego, nie z pushowanych commitow. Wpis w `repos.conf` nie
+dowodzi, ze workflow ma `runs-on` VM: repo bez zmiennych `CI_RUNS_ON_*` dalej placi (OPS-5, do sprawdzenia przy podpinaniu).
+Niezweryfikowane: czy `$2` w pre-push to URL juz po przepisaniu `url.*.insteadOf`. Test na zywo wymagal zmiany core.hooksPath,
+ktora blokuje bash-guard. Jesli nie, alias `insteadOf` jest kolejna droga obejscia (SEC-3).

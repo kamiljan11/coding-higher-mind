@@ -1,0 +1,9 @@
+{
+  "name": "pg-qa-matrix-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runtime dla ~/.claude/bin/qa-matrix.js: Playwright (rownolegle izolowane instancje persona x viewport x locale). Uzasadnienie: jedyna zaleznosc, ktorej fleet nie ma w kazdym repo; pin exact. Browsers: npx playwright install chromium.",
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

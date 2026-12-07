@@ -10,7 +10,7 @@
 # Refy pushowane czytamy ze stdin RAZ do zmiennej, zeby reszta hooka mogla z nich korzystac.
 PUSH_REFS="$(cat)"
 # Audyt obejsc (landscape #5): kazde ustawione ALLOW_* = wpis `bypass` w ~/.claude/logs/gates.jsonl.
-for pg_var in ALLOW_MAIN ALLOW_LARGE_DIFF ALLOW_BOUNDARIES ALLOW_FOREIGN_BRANCH ALLOW_MERGE_INTEGRITY; do
+for pg_var in ALLOW_MAIN ALLOW_LARGE_DIFF ALLOW_BOUNDARIES ALLOW_FOREIGN_BRANCH ALLOW_MERGE_INTEGRITY ALLOW_CI_MINUTES; do
   eval "pg_val=\${$pg_var:-}"
   if [ -n "$pg_val" ] && [ "$pg_val" != "0" ] && command -v node >/dev/null 2>&1 && [ -f "$HOME/.claude/hooks/lib/gate-log.js" ]; then
     node "$HOME/.claude/hooks/lib/gate-log.js" pre-push bypass "$pg_var=$pg_val" "$(pwd)" 2>/dev/null || true
@@ -62,6 +62,27 @@ if [ "${ALLOW_MERGE_INTEGRITY:-0}" != "1" ] && command -v node >/dev/null 2>&1 &
   done <<PG_MI_REFS
 $PUSH_REFS
 PG_MI_REFS
+fi
+
+# Koszt minut GitHub Actions (uzytkownik 2026-12-06: „nie chcemy ponosic niepotrzebnych kosztow”; incydent: Actions 110,94 USD
+# w listopadzie, ADR-0023). Prywatne repo GitHub z workflowami, niepodpiete do laptopowej CI VM (tools/ci-vm/repos.conf)
+# i nie w tools/project-start/hosted-ok.conf -> BLOK. Repo publiczne (darmowe minuty) i nie-GitHub przechodza.
+# Stoi PRZED ALLOW_MAIN, wiec push na main tez jest sprawdzany. exit 2 = blad narzedzia (np. brak sieci) -> push idzie, slad `skipped`.
+# Jeden push swiadomie: ALLOW_CI_MINUTES=1 — poziom C (fraza uzytkownika; bash-guard nie przepusci sesji bez niej), wpis `bypass`.
+# Push, ktory tylko kasuje galezie/tagi (lokalny sha = same zera), nie odpala jobow -> bez sprawdzania (ops-review OPS-8).
+# Wylacznik awaryjny (uzytkownik, przy masowych falszywych blokadach): plik ~/.claude/pg/ci-minutes.off (chroniony, jak self-approval.off).
+pg_cm_new=$(printf '%s\n' "$PUSH_REFS" | awk 'NF >= 2 && $2 !~ /^0+$/ {n++} END {print n+0}')
+if [ "${ALLOW_CI_MINUTES:-0}" != "1" ] && [ "$pg_cm_new" != "0" ] && [ ! -f "$HOME/.claude/pg/ci-minutes.off" ] && [ -n "$2" ] && command -v python3 >/dev/null 2>&1 && [ -f "$HOME/.claude/bin/project-start.py" ]; then
+  # env -i + lista dozwolonych + python3 -I: zadna zmienna sesji (proxy, SSL_CERT_*, OPENSSL_CONF, PYTHON*) nie wymusi bledu
+  # narzedzia (= przepuszczenia pushu) — weryfikator 2026-12-06, security-4.
+  pg_cm_out=$(env -i PATH="/usr/local/bin:/usr/bin:/bin" HOME="$HOME" LANG=C.UTF-8 python3 -I "$HOME/.claude/bin/project-start.py" --repo . --push-check "$2" 2>&1)
+  pg_cm_rc=$?
+  [ -n "$pg_cm_out" ] && printf '%s\n' "$pg_cm_out" >&2
+  if [ "$pg_cm_rc" = "1" ]; then pg_gate=CI_MINUTES; exit 1; fi
+  if [ "$pg_cm_rc" != "0" ]; then
+    echo "[pre-push] CI_MINUTES: nie udalo sie sprawdzic repo (blad narzedzia, rc=$pg_cm_rc) — push idzie dalej." >&2
+    [ -f "$HOME/.claude/hooks/lib/gate-log.js" ] && node "$HOME/.claude/hooks/lib/gate-log.js" pre-push skipped "project-start --push-check: blad narzedzia (exit $pg_cm_rc): $(printf '%s' "$pg_cm_out" | tail -1 | cut -c1-160)" "$(pwd)" 2>/dev/null
+  fi
 fi
 
 [ "$ALLOW_MAIN" = "1" ] && exit 0

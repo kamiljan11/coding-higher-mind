@@ -85,6 +85,7 @@ flowchart LR
     pre_commit([pre-commit]) --> pre_commit_sql_migration_lint_js[sql-migration-lint.js]
     pre_commit([pre-commit]) --> pre_commit_pg_wire_js[pg-wire.js]
     pre_push([pre-push]) --> pre_push_merge_integrity_js[merge-integrity.js]
+    pre_push([pre-push]) --> pre_push_project_start_py[project-start.py]
     pre_push([pre-push]) --> pre_push_diff_size_gate_js[diff-size-gate.js]
     pre_push([pre-push]) --> pre_push_module_boundaries_js[module-boundaries.js]
     pre_push([pre-push]) --> pre_push_unused_export_gate_js[unused-export-gate.js]

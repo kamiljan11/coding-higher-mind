@@ -397,6 +397,11 @@ for (const row of OV) {
     const projDir = path.join(os.homedir(), '.claude', 'projects', '-x');
     chk('protected-paths: transkrypt ~/.claude/projects/*.jsonl = warstwa kontrolna', pp.isControlPlane(path.join(projDir, 'abc.jsonl')) && pp.isControlPlane(path.join(projDir, 'abc', 'subagents', 'a.jsonl')));
     chk('protected-paths: pamiec projektu (memory/*.md) nie jest warstwa kontrolna', !pp.isControlPlane(path.join(projDir, 'memory', 'MEMORY.md')));
+    // Bramka CI_MINUTES (security-review 2026-12-06 SEC-1): listy przepuszczajace push i cache prywatnosci = warstwa kontrolna.
+    const ppHere = require(path.join(__dirname, '..', 'hooks', 'lib', 'protected-paths.js'));
+    const cm = ['tools/ci-vm/repos.conf', 'tools/project-start/hosted-ok.conf', 'logs/ci-minutes-privacy.json', 'pg/ci-minutes.off'];
+    chk('protected-paths: listy i cache bramki CI_MINUTES = warstwa kontrolna', cm.every((f) => ppHere.isControlPlane(path.join(os.homedir(), '.claude', f))));
+    chk('protected-paths: keep.conf (lista worktree) nie jest warstwa kontrolna', !ppHere.isControlPlane(path.join(os.homedir(), '.claude', 'tools', 'project-start', 'keep.conf')));
     // security-review r7: przepisanie przez cel-katalog i podmiana katalogu projektu (komendy coreutils, bez skryptu).
     const br = require(path.join(os.homedir(), '.claude', 'hooks', 'lib', 'bash-rules.js'));
     const blocked = (c) => br.evaluate(c, { dialect: 'sh', cwd: '/tmp' }).blocks.some((b) => b.id === 'control-plane');

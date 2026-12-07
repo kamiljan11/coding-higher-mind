@@ -123,3 +123,10 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/adr/0023-lokalnie-gdzie-sie-da-koszty-observe.md` | ADR-0023: Lokalnie, gdzie sie da — koszty produkcyjne (observe) |
 | `pg/adr/0024-sprzatanie-po-sobie-observe.md` | ADR-0024: Sprzatanie po sobie — co sesja zostawia (observe) |
 
+## pg/orchestrator/
+
+| Plik | Wlasciciel czego |
+|---|---|
+| `pg/orchestrator/LESSONS.md` | Lessons (each = observed failure -> rule; rows 1-12 from the first day, 2026-11-14) |
+| `pg/orchestrator/README.md` | Orchestrator — one session that supervises the others |
+
