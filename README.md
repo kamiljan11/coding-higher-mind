@@ -2,7 +2,7 @@
 
 # Coding Higher Mind — PG (PROMPT-GUARD) for Claude Code
 
-**Version v1.10.0 — last updated 2026-11-17.** 17 public releases since 1.0.0 (2026-09-12). Every system needs time to mature: this one is young, changes fast and is honest about its limits ([known limits](pg/known-limits.md)).
+**Version v1.11.0 — last updated 2026-12-07.** 18 public releases since 1.0.0 (2026-09-12). Every system needs time to mature: this one is young, changes fast and is honest about its limits ([known limits](pg/known-limits.md)).
 
 **Quality gates, reviewer agents, routines and an anti-hallucination protocol for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and Claude Desktop — enforced by events, not by willpower.**
 
@@ -28,21 +28,23 @@ This repository is that system, exported and sanitized so you can install it on 
 | **Git gates** | commit / push (global `core.hooksPath`) | conventional commit message; secret scan; base freshness (`merge-base` — a clone on an unrelated history is blocked); duplicate literals in new code; new dependency must exist on npm/PyPI and not be a typosquat; commented-out code; new `TODO` without a ledger entry; PII column without a privacy inventory row; SQL migration lint (RLS `USING` + `WITH CHECK`, `SECURITY DEFINER` hygiene, tenant FK); GitHub's own workflow parser on workflow files; diff size > 1500 source lines (one topic stays together; split independent topics); **new import cycle or import against declared layers**; new exports nothing uses (code written "just in case", observe mode: measured in the gate log, never blocks) | `git-hooks/pre-commit`, `git-hooks/pre-push`, `git-hooks/commit-msg`, `bin/*` |
 | **Reviewer departments** | T1+ (recommended) / T2+ (required) | 9 read-only agents with **fresh context** and a JSON schema: code, security, data, ops, ux, product, qa, verifier, catfish (devil's advocate). A finding without an executed command in `evidence` does not exist. Aggregation is code (`bin/pg-aggregate.js`, k-of-n), not a model; a verifier tries to *refute* findings; no chat between agents | `agents/`, `skills/pg-review` |
 | **Council** | architecture decisions | facts → positions → a mandatory dissenter → aggregation → ADR; the catfish role exists because "quiet agreement" is the top failure mode of agent groups | `skills/pg-council`, `bin/pg-council.js`, `pg/council.md` |
+| **Orchestrator** | several project sessions at once | one session supervises the others: liveness check with a stall taxonomy, every claim verified at the source, a ledger in which no task is without an owner, one decision inbox for the human (exception phrases are never relayed), a stop rule for each stream; a protocol and templates, no daemon. 29 lessons, each from a real failure | [`pg/orchestrator/`](pg/orchestrator/README.md) |
+| **Laptop CI VM** | pull-request jobs of private repos | GitHub Actions PR jobs run on a single-use VM on your own machine (fresh image per job, network rules outside the guest, token never enters the guest, fork guard on the host); the pre-push gate `CI_MINUTES` stops a push that would pay GitHub minutes | `tools/ci-vm/`, `skills/ci-vm`, `bin/project-start.py`, `pg/adr/0023-*.md` |
 | **Merge with proof of review** | merging a PR (only through the script) | `bin/pg-merge-bezpieczny.py` merges without a typed phrase when all checks are green and there is proof: none for docs (T0), a code review of the exact diff (T1), code + ops (T2); T3 and sensitive paths still need the human phrase. A second proof comes from the PR review in CI (`pg-review.yml`) read through the Actions API; a kill-switch file turns it off | `bin/pg-merge-bezpieczny.py`, `bin/pg-merge-dowod.js`, `templates/repo/.github/workflows/pg-review.yml`, `pg/adr/0003-*.md` |
 | **Session notes** | end of every session (`SessionEnd`) | appends a short note (first request, changed files, commits, clipped last answer; secrets, e-mail addresses and national ID numbers redacted; phone numbers and names are not) to `~/.claude/session-notes` or `AUTO_DOC_DIR`; never blocks | `hooks/auto-doc.py` |
 | **System design** | a prompt that makes an engineering decision; step B+ of `design.md` | decision cards per building block (when it pays for itself, default "you don't need it yet", cost, how it fails, review questions with a search command), a capacity worksheet and reviewer checklists; an area matrix of 62 rows (37 system-design areas + 25 stack layers from `assets/stack-picker.html`, each DECISION / NOT NOW / NOT APPLICABLE) checked by `bin/sd-matrix-lint.js`; the prompt-guard points at them | `skills/architecture-advisor/references/sd/`, `pg/design.md` |
-| **Doctrine** | loaded on the event that needs it | `design.md` (before code: PRD-lite incl. sponsor/ROI, mini-design, STRIDE-lite, ADR), `dod.md` (definition of done per tier), `prr.md` (before deploy), `postmortem.md` (incident → new gate or new scar), `paradigm.md` (functional core / imperative shell; a stranger takes the repo over in one day), `cases.md` (**202 scars** — every gate points at the real failure that created it) | `pg/` |
+| **Doctrine** | loaded on the event that needs it | `design.md` (before code: PRD-lite incl. sponsor/ROI, mini-design, STRIDE-lite, ADR), `dod.md` (definition of done per tier), `prr.md` (before deploy), `postmortem.md` (incident → new gate or new scar), `paradigm.md` (functional core / imperative shell; a stranger takes the repo over in one day), `cases.md` (**211 scars** — every gate points at the real failure that created it) | `pg/` |
 | **Repo template** | new repository | CI (`quality.yml` incl. a Polyglot job for Python/Go/Rust/C#/PHP/Java/Shell, mutation testing on changed files, release, optional Claude review that *skips* without a token instead of faking green), strict eslint/tsconfig, PR template with docs-parity checkbox, `docs/ARCHITECTURE.md` with a **parsed module-boundary block**, `GLOSSARY`, `RUNBOOK`, `PRIVACY`, `CRITICAL-PATHS` QA matrix, ADR template | `templates/repo/`, `bin/mas-quality-init.ps1` |
 | **Fleet tools** | on demand / scheduled | strict branch protection from workflow job names, PR merge only on an up-to-date merge-ref, single-file rollouts as PRs, production proof from the Vercel API (never a hand-typed URL), session and git-history mining, weekly guard health, monthly reviewer calibration (the same defect in two wrappers must get the same verdict) | `bin/mas_*.py`, `scheduled-tasks/` |
 | **Self-tests** | `node bin/pg-selftest.js` | every gate has a **positive** test (it must block) and the rule→gate coverage is checked by script; the README index of tools is generated from the tools' own headers (a tool without a self-description shows up as debt) | `bin/test_*.js`, `bin/pg-rule-coverage.js`, `bin/pg-map.py` |
 
-Counted by the export itself, not estimated: 573 files, 202 scars, 19 skills, 8 Claude Code routines + 7 desktop routines. Snapshot for 1.4.0 (2026-10-05): ~45 800 lines, 43 tools, 15 test suites, 11 hooks, 3 git hooks, 9 reviewer agents, 26 template files.
+Counted by the export itself, not estimated: 615 files, 211 scars, 21 skills, 9 Claude Code routines + 7 desktop routines. Snapshot for 1.4.0 (2026-10-05): ~45 800 lines, 43 tools, 15 test suites, 11 hooks, 3 git hooks, 9 reviewer agents, 26 template files.
 
 ---
 
 ## Just the skills (1 minute)
 
-17 working skills (architecture trade-offs, multi-department review, debugging, agent loops, frontend patterns, writing) as a Claude Code plugin. No hooks, no settings changes:
+19 working skills (architecture trade-offs, multi-department review, debugging, agent loops, frontend patterns, writing) as a Claude Code plugin. No hooks, no settings changes:
 
 ```bash
 claude plugin marketplace add kamiljan11/coding-higher-mind
@@ -136,11 +138,12 @@ Per-repo overrides live in the repo's `CLAUDE.md`: `pg.tier_floor: T2`, `pg.phas
 | `git-hooks/` | `commit-msg`, `pre-commit`, `pre-push` — installed once via `core.hooksPath`, active in every repo |
 | `bin/` | zero-token tools and their test suites; [bin/README.md](bin/README.md) is generated from each tool's own header |
 | `agents/` | reviewer departments (read-only, fresh context, JSON schema, `how_to_check` per rubric line) |
-| `pg/` | doctrine: `paradigm`, `design`, `dod`, `prr`, `postmortem`, `cases`, `council`, `models`, `github-ready`, retro; `adr/`; `eval/` (golden set for the gates + reviewer calibration pairs) |
-| `skills/` | 19 skills, listed in `skills.json` (also packaged as the `higher-mind-skills` plugin in `plugins/`) |
+| `pg/` | doctrine: `paradigm`, `design`, `dod`, `prr`, `postmortem`, `cases`, `council`, `models`, `github-ready`, retro; `adr/`; `eval/` (golden set for the gates + reviewer calibration pairs); `orchestrator/` (protocol for supervising parallel sessions: loop, lessons, ledger/brief/handover templates) |
+| `skills/` | 21 skills, listed in `skills.json` (also packaged as the `higher-mind-skills` plugin in `plugins/`) |
 | `templates/repo/` | everything a new repository gets: workflows, eslint/tsconfig, PR template, docs skeletons, ADR template |
 | `scheduled-tasks/` | Claude Code routines: fleet PR reviewer (weekday mornings), CVE watch (monthly, deterministic first), guard health (weekly), reviewer calibration (monthly) |
 | `routines/` | [routines/README.md](routines/README.md) — the routine layer of both runtimes, plus `cowork/`: the Claude Desktop routines (watchdog, backup with restore script, sessions → memory notes, weekly system report, opt-in self-evolution cycle) |
+| `tools/ci-vm/` | laptop CI VM for PR jobs: host loop, single-use runner config, network rules, image build, isolation test ([README](tools/ci-vm/README.md)) |
 | `tools/workflow-lint/` | GitHub's own workflow parser (`@actions/workflow-parser`) — the pre-commit lints workflow files with the parser GitHub runs |
 | `CLAUDE.pg.md` | the PG block the installer appends to your `~/.claude/CLAUDE.md` |
 | `settings.pg-hooks.json` | the hook registrations the installer merges into `~/.claude/settings.json` |

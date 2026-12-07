@@ -141,7 +141,9 @@ def bin_index() -> str:
 
 # Indeks pojec (2026-10-19, „czy streszczenia nie gubia kontekstu"): WSKAZNIK, nie parafraza. Wiersz mowi, KTORY plik
 # jest wlascicielem tematu; regul, progow i liczb nie przepisujemy (kopia dryfuje) — czytaj plik przed decyzja.
-INDEX_DIRS = [("hooks", (".js", ".py")), ("hooks/lib", (".js", ".py")), ("git-hooks", ("",)), ("agents", (".md",)), ("pg", (".md",)), ("pg/adr", (".md",))]
+INDEX_DIRS = [("hooks", (".js", ".py")), ("hooks/lib", (".js", ".py")), ("git-hooks", ("",)), ("agents", (".md",)), ("pg", (".md",)), ("pg/adr", (".md",)),
+              ("pg/orchestrator", (".md",))]
+INDEX_README_DIRS = {"pg/orchestrator"}  # a folder whose README.md is the owner of its topic (protocol), indexed like any doc
 
 
 def concept_index() -> str:
@@ -155,7 +157,7 @@ def concept_index() -> str:
         rows = []
         for name in sorted(os.listdir(full)):
             p = os.path.join(full, name)
-            if not os.path.isfile(p) or name in ("README.md", "INDEX.md") or os.path.splitext(name)[1] not in exts:
+            if not os.path.isfile(p) or name == "INDEX.md" or (name == "README.md" and d not in INDEX_README_DIRS) or os.path.splitext(name)[1] not in exts:
                 continue
             doc = first_doc(p) or "(BEZ OPISU — dopisz naglowek)"
             rows.append(f"| `{d}/{name}` | {short(doc)} |")

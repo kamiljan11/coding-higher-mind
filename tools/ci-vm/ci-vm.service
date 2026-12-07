@@ -1,0 +1,14 @@
+[Unit]
+Description=CI runner VM (QEMU/KVM in an isolated network namespace), ~/.claude/tools/ci-vm/README.md
+After=network-online.target
+
+[Service]
+ExecStart=%h/.claude/tools/ci-vm/run-vm.sh
+Restart=always
+RestartSec=15
+TimeoutStopSec=90
+Nice=10
+MemoryMax=28G
+
+[Install]
+WantedBy=default.target

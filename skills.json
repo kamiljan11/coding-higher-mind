@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_by": "bin/pg-export-public.py",
-  "count": 19,
+  "count": 21,
   "skills": [
     {
       "name": "pg-review",
@@ -211,6 +211,28 @@
       "files": 1,
       "summary_pl": "Tryb pracy nad samym systemem jakości: najpierw indeks właścicieli, zmiana tylko u właściciela reguły, jedna komenda sprawdzająca przed commitem, potem recenzja. Do tego katalog błędów podejścia z prawdziwych sesji.",
       "summary_en": "How to work on the quality system itself: start from the owner index, change a rule only where it is owned, run one self-check command before committing, then review. Comes with a catalogue of approach errors taken from real sessions."
+    },
+    {
+      "name": "ci-vm",
+      "category": "Inne",
+      "summary": "Laptop CI VM for GitHub Actions PR jobs (single-use VM per job, ~/.claude/tools/ci-vm).",
+      "description": "Laptop CI VM for GitHub Actions PR jobs (single-use VM per job, ~/.claude/tools/ci-vm). Use when: connecting a new repository to the laptop runner, GitHub Actions minutes cost too much, a PR job waits in \"Queued\" or fails only on the VM, updating the VM image, a project or the VM may be compromised, rebuilding the VM from scratch, moving it to a new laptop. Trigger: \"runner\", \"self-hosted\", \"CI na laptopie\", \"koszt GitHub Actions\", \"minuty Actions\", \"job wisi w Queued\", \"VM CI\", \"odbuduj VM\", \"projekt zaatakowany\", \"podlacz repo do runnera\". NOT for GitHub-hosted runner problems unrelated to the VM, nor for client machines: client-app's two VMs (portal in the DMZ, panel) are THEIR production servers, not this CI VM (\"nasza VM\" = this one on uzytkownik's laptop).",
+      "plugin": true,
+      "path": "skills/ci-vm",
+      "files": 1,
+      "summary_pl": "Prowadzi przez VM CI na laptopie: jednorazowa maszyna na każdy job pull requesta, podłączenie repozytorium, aktualizacja obrazu i postępowanie przy podejrzeniu włamania.",
+      "summary_en": "Walks through the laptop CI VM: a single-use machine per pull-request job, connecting a repository, updating the image and what to do when a compromise is suspected."
+    },
+    {
+      "name": "wada-colors",
+      "category": "Inne",
+      "summary": "Colour combinations from Sanzo Wada's \"A Dictionary of Colour Combinations\" (159 colours, 348 tested combinations of 2-4) with a script that finds combinations for a brand colour, a mood, or a whole brand palette, assigns roles (ground,…",
+      "description": "Colour combinations from Sanzo Wada's \"A Dictionary of Colour Combinations\" (159 colours, 348 tested combinations of 2-4) with a script that finds combinations for a brand colour, a mood, or a whole brand palette, assigns roles (ground, ink, accent) and checks WCAG contrast. Use whenever a palette is chosen or fixed: new site, landing, deck, chart colours, poster, logo colours, \"jakie kolory\", \"dobierz kolory\", \"paleta\", \"co pasuje do tego koloru\", \"kolory do wykresu\", \"kolory marki\", \"Wada\", \"colour combinations\", \"palette for\". Not for full style direction (design-styles) or fonts+colors themes (theme-factory).",
+      "plugin": true,
+      "path": "skills/wada-colors",
+      "files": 5,
+      "summary_pl": "Dobiera palety z ręcznie zestawionych kombinacji kolorów Sanzo Wady, przypisuje role (tło, tekst, akcent) i sprawdza kontrast WCAG.",
+      "summary_en": "Picks palettes from Sanzo Wada's hand-chosen colour combinations, assigns roles (ground, ink, accent) and checks WCAG contrast."
     }
   ],
   "agents_count": 10,

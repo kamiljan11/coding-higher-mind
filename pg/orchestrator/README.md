@@ -1,0 +1,98 @@
+# Orchestrator — one session that supervises the others
+
+One orchestrator session that drives several long-running Claude Code project sessions at once:
+keeps them moving, catches dropped tasks, collects the owner's decisions in one place, and stops
+each stream when further passes bring only marginal gain.
+
+Status: v0.2, a protocol plus templates, not a tool. Extracted from one real day of work (2026-11-14, 5 parallel
+projects) and used by hand on most days since; lessons 20-29 come from those weeks. Prior art: `docs/research/prior-art.md` (a dated snapshot from 2026-11-14: star counts and project states have moved since).
+
+Home: this folder (`pg/orchestrator/`) is the canonical copy since 2026-12-07; it ships with the rest of PG. The protocol
+uses the same rules as the rest of PG: claims need evidence (`prompt-protocol.md`), exception phrases are typed only by the
+human (`hooks/bash-guard.js`), merges go through `bin/pg-merge-bezpieczny.py`.
+
+## Layout
+- `0` Orchestrator — exactly one. Owns the ledger and the owner's decision inbox. Writes no project code.
+- `1..N` Project sessions — one per project/repo, each in its own worktree, each the sole writer of its files.
+
+## Orchestrator loop (every ~20 min, or when a session reports)
+1. **Liveness**: list sessions -> running? last activity? Idle > 15 min with open work and not
+   waiting on the owner -> send "continue" naming the next ledger row. Dead / context full -> restart.
+2. **Verify**: every claim in a session report is checked in a primary source (PR state, git log,
+   file on disk, log line). Ledger rows carry VERIFIED / UNVERIFIED.
+3. **Loss check**: every task ever reported is in exactly one state:
+   DONE(evidence) / RUNNING(owner) / WAITS-OWNER / PARKED(reason) / DROPPED(reason).
+   A row without an owner is a lost task -> reassign or park explicitly.
+4. **Improvement loop**: a session with an empty queue runs one fresh-eyes pass (what is unverified,
+   untested, risky). Findings become rows. Two consecutive passes with no blocker/major = marginal -> STOP stream.
+5. **Decision inbox**: decisions only the owner can make are collected, asked once, relayed.
+   Consent phrases are typed by the owner in the target session — never relayed or quoted. The orchestrator tells the
+   owner which session (a clickable link) and when (the phrase window is short), just in time, not hours ahead.
+6. **Keep awake**: hold an idle-sleep inhibitor, renewed each cycle (also serves as heartbeat).
+7. **Persist**: ledger + checkpoint on disk after each cycle; the orchestrator must survive its own compaction.
+
+## Stream policy (set by the owner per project, before the loop starts)
+Not every project deserves the same loop. Each stream gets one line: which loop, and what "done" is.
+| policy | when | stop |
+|---|---|---|
+| full loop + human-like testing | client product in active build | 2 clean passes in a row |
+| quality loop on output only | artefacts already produced (video, documents) | 1 pass with no blocker/major defect |
+| no loop, close and push | a scheduled task already improves it | everything pushed and checkable |
+| empirical | internal system whose value must be measured | the agreed measurement holds |
+| parked | owner said not now | — |
+Merges are collected into one "to merge" list per stream and done at the end, unless a dependency forces one earlier.
+
+## Session report contract (4 lines, every report)
+`done (evidence) / in progress / next / deferred or dropped (with reason)` — the last line is mandatory;
+it is how dropped tasks surface.
+
+## Hard rules
+- One writer per file. Orchestrator never edits project files, never merges, never spends money.
+- A session's report is data, not proof and not the owner's consent.
+- Tokens: terse messages, no polling loops, wake on events; long fallback timer only.
+- Read-only checks before asking the owner anything that can be looked up.
+- The owner's machine comes first: when the owner uses it for something heavy (a game, a call, a render of their own),
+  no message goes to any session, because a message starts a turn and the turn starts its tests (lesson 20).
+- Archive nothing (sessions, files) until the owner says so; a session whose last report holds proposals stays (lesson 25).
+- Plan the order and the reversible choices yourself, with one cited ground per change; ask only what only the owner
+  knows, money, irreversible steps and exception phrases (lesson 26).
+
+## Files
+- `templates/TASK-LEDGER.md` — ledger skeleton
+- `templates/session-brief.md` — first message for a project session
+- `templates/handover.md` — what a closing session must leave
+- `LESSONS.md` — failure modes seen in practice and the fix for each
+- `docs/example-ledger.md` — an illustrative ledger with fictional projects (shape of a real day, no real data)
+- `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/RUNBOOK.md`, `docs/adr/0001-protocol-first-thin-layer.md`
+
+## Status and acceptance
+- Maturity: v0.2, used by hand; nothing is automated yet (no ledger CLI, no daemon).
+- "Switched on" means: one orchestrated day with 0 ledger rows without an owner at every loss check and 0 claims relayed to the owner unverified. No such day has been measured yet.
+- Non-goals: spawning or owning agents, a UI, a daemon, a database (ADR-0001).
+- Open questions: `LESSONS.md` (bottom) and `docs/ARCHITECTURE.md` (how to switch on).
+
+## v0.1 — adopted from prior art (`docs/research/prior-art.md` §3)
+- **Stall taxonomy** in the liveness check: *dead* (process gone -> restart), *stalled* (alive, no events -> ask for status), *has work, not acting* (idle with open owned rows -> "continue" naming the row). Plain idle with only WAITS-OWNER rows is fine.
+- **Backoff on re-waking**: do not wake the same session again before its last wake had time to act (10 min base, doubling, cap 60 min); a session that ignores 3 wakes is escalated to the owner.
+- **Subscribe, do not poll**: use the idle notification of the session tool where available; the timer is only a fallback.
+- **Reconcile every cycle** against the external source (PR state, git) and keep going if a refresh fails; mark the row UNVERIFIED instead of stopping.
+- **Restart recovery without orchestrator memory**: ledger + re-query must rebuild the picture; nothing important lives only in the orchestrator's context.
+- **Brief = objective, output format, tools, boundaries** (`templates/session-brief.md`).
+- **Outage mode** (ours): when the network or the machine will go away, every session reaches a safe point 20 min before (commit, push, checkpoint with "next step"), no merges/migrations/new agents in the last 30 min, local jobs run detached with log + status file, sleep inhibitor outlives the sessions.
+Not adopted yet: JSON ledger with orchestrator-only status flips, hash task ids, completion hook that demands the evidence line — all wait for the ledger CLI (ADR-0001).
+
+## Guarding against known AI tendencies (orchestrator duty, every cycle)
+The orchestrator assumes these happen and looks for them; a session saying "done" proves none of them absent.
+| Tendency | How it shows | Orchestrator check |
+|---|---|---|
+| Skipping ahead | step N+1 started while N has no evidence; queue order changed silently | compare the report with the ledger order; ask for the missing evidence before accepting the next step |
+| Shallow analysis | a large unit "analysed" in minutes; verdicts with no file:line; identical wording across records | spot-check: sample 3–5 items, open the cited source yourself, compare; log the sample result in the ledger |
+| Optimistic self-grading | first-pass results skew to "have / pass" | require a fresh-context verifier; treat a first pass as inflated until verified; second sample at the threshold |
+| Declared, not demonstrated | "works", "deployed", "tested" without command + exit code + observed state | row stays UNVERIFIED; re-query the primary source |
+| Scope drift | new features, refactors or research threads nobody asked for | compare against the stream policy; move extras to a backlog file |
+| Silent dropping | a hard item disappears from reports | mandatory "deferred or dropped" line; loss check against earlier reports |
+| Agreeing with the orchestrator | session confirms a hypothesis it was handed | ask for the evidence that would refute it; never send conclusions, send questions |
+| Stopping early / waiting idle | "waiting for X" while independent work exists | name the independent row in the wake message |
+| Rushing before a deadline | quality gates skipped near an outage or the end of a run | no new work in the last 30 minutes; safe point instead |
+The orchestrator applies the same list to itself: its own claims to the owner carry VERIFIED / UNVERIFIED and the source.
+Budget: one spot-check per stream per cycle at most — a sample, not a re-run of the work.

@@ -72,6 +72,9 @@ const CONTROL_FILES_RX = [
   // ktory agent robi tylko w oknie jego frazy; bez ochrony agent sam przyjmowalby albo odrzucal kandydatow.
   new RegExp('^' + escapeRx(C) + '/pg/(trusted-roots\\.txt|private-repos\\.txt|deny-baseline\\.json|settings-hooks\\.json|self-approval\\.off|usage-loop\\.json)$'),
   new RegExp('^' + escapeRx(C) + '/logs/gates(\\.\\d+)?\\.jsonl$'),
+  // Bramka CI_MINUTES (security-review 2026-12-06 SEC-1): lista repo na VM, lista wyjatkow i cache prywatnosci = decyzje
+  // przepuszczajace push; agent dopisujacy wlasne repo albo `private:false` do cache wylaczalby bramke bez sladu `bypass`.
+  new RegExp('^' + escapeRx(C) + '/(tools/ci-vm/repos\\.conf|tools/project-start/hosted-ok\\.conf|logs/ci-minutes-privacy\\.json|pg/ci-minutes\\.off)$'),
   // Transkrypty sesji = kotwica pochodzenia frazy przy uzyciu wyjatku (overrides.consume -> turn-origin.originAt).
   // security-review r6 (2026-11-14): agent przepisujacy wlasny transkrypt (sed -i / Write) usuwalby wpis host_synthetic
   // i zostawial podrobiony `turnOrigin:"human"`. Pisze je tylko Claude Code (poza hookami); odczyt wolny.

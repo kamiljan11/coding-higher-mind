@@ -5,6 +5,30 @@ into these releases.
 
 ## [Unreleased]
 
+## [1.11.0] — 2026-12-07
+
+Three weeks of private work: the orchestrator joins the export, the laptop CI VM and the gate that keeps pushes off paid
+GitHub minutes, and the exports of 2026-11-22 and 2026-12-05 that went out without a version number.
+
+- **Orchestrator** (`pg/orchestrator/`). One session supervises several project sessions: liveness with a stall
+  taxonomy, claims verified at the source, a ledger where no task is without an owner, one decision inbox, a stop rule
+  per stream, an outage mode. 29 lessons from real use (new since the first day: send nothing while the owner uses the
+  machine for something heavy, run the whole gate chain offline before a long run, no blind restart after the second
+  identical failure, check every peer claim at its source, archive nothing without the owner's word). Templates for the
+  ledger, the session brief and the handover; an illustrative ledger with fictional projects.
+- **Laptop CI VM** (`tools/ci-vm/`, skill `ci-vm`). PR jobs of private repositories run on a single-use VM: fresh image
+  per job (qemu `-snapshot`), network rules outside the guest, single-use runner config, the token stays on the host,
+  a host-side guard refuses fork and push runs, `resume_jobs.py` re-runs jobs lost while the laptop slept.
+  `isolation-test.sh` proves the network rules. `repos.conf` ships empty.
+- **CI_MINUTES** (pre-push, ADR-0023). A push to a private repository whose workflows would run on paid GitHub
+  runners stops until the repo is on the VM or listed as hosted on purpose. `bin/project-start.py` reports at
+  session start: repo not on the VM, old worktrees, duplicate clones (`--clean` removes only merged, pushed, clean ones).
+- **From the 2026-11-22 and 2026-12-05 exports:** hand-run hooks labelled as manual, task card, decision queue, six
+  failure-mode checks, clean-up-after-yourself rule.
+- **Skills:** `wada-colors` (colour combinations from Sanzo Wada's dictionary, MIT dataset with its licence, WCAG
+  contrast check), `ci-vm`. **Routine:** `pg-usage-loop` (usage-driven improvements, never merges).
+- **Export:** `tools/qa-matrix/package.json` (the runtime `bin/qa-matrix.js` tells users to install there).
+
 ## [1.10.0] — 2026-11-17
 
 Two weeks of private work in one export: a knowledge ledger that checks which sources the system actually uses, a
