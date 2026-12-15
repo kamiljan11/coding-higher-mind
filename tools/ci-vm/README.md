@@ -51,7 +51,7 @@ A PR job runs code from the PR and its dependencies, so treat it as hostile (com
    The repo must be private with "Run workflows from fork pull requests" off (`gen_jit.py` refuses it otherwise).
    Whether a check REQUIRED for merge may run here is uzytkownik's decision per repo (`pg/adr/0023`: the VM is not an independent witness).
 3. Repository variables (Settings › Secrets and variables › Actions › Variables): `CI_RUNS_ON_LIGHT` and/or `CI_RUNS_ON_HEAVY` = `["self-hosted","ci-vm"]`.
-4. Jobs need a tool the image lacks (GitHub's `ubuntu-latest` has many): add it to `guest/user-data.tmpl` AND to the live image in maintenance mode. Seen: `psql` (2026-12-05).
+4. Jobs need a tool the image lacks (GitHub's `ubuntu-latest` has many): add it to `guest/user-data.tmpl` AND to the live image in maintenance mode. Seen: `psql` (2026-12-05), `python3-venv` + `pip` and `nodejs` + `npm` (npx pyright) for the Polyglot Python step (2026-12-09, articles-redactor-torzeszow: `ensurepip is not available`, `npx: command not found`).
 5. Pre-pull large images (Supabase) into the image in maintenance mode, or the first jobs pull them every time (the overlay is dropped).
 
 ## Operate

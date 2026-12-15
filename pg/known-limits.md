@@ -292,3 +292,8 @@ MODEL ZAGROZEN: bash-guard lapie POMYLKI i WSTRZYKNIECIA (agent wykonujacy cudza
   z katalogu poza `$HOME` jest niewidoczny.
 - GPU: tylko `nvidia-smi`; na laptopie go nie ma, wiec GPU jest „niezmierzone” (zintegrowana grafika bez licznika per proces).
 - Exit 1 = cos jest na liscie (prawie zawsze); w `guard_health` to wiersz informacyjny, nigdy RED.
+
+## Drugi profil Claude Code jako zrodlo dowodu recenzji (2026-12-09, pg-review `~/.cache/pg-review-20261209-203417-pgprof`)
+- Sesja z `CLAUDE_CONFIG_DIR=~/.claude-<nazwa>` pisze transkrypty subagentow w `<profil>/projects`. `pg-self-approve.profileProjectsDirs` czyta je obok `~/.claude/projects`, tylko gdy profil jest katalogiem `.claude-*` bezposrednio w HOME, a `projects/` nie jest dowiazaniem (realpath == sciezka). Bez tego `pg-merge-bezpieczny` nie widzial zadnej recenzji z drugiego profilu.
+- `protected-paths`: `~/.claude-*/projects` ma te sama ochrone co `~/.claude/projects` (transkrypty `.jsonl*`, `subagents/*.meta.json` z rola recenzenta, sam katalog i `projects/<slug>`). Sam katalog `~/.claude-*` tez jest chroniony przed podmiana, wiec mv/rm innych katalogow `~/.claude-*` w HOME (np. `.claude-tmp`, stare kopie `.claude-os.bak-*`) wymaga frazy CONTROL_PLANE. Pamiec `projects/*/memory/` zostaje wolna.
+- Granica: profil wynika z `CLAUDE_CONFIG_DIR` procesu. Agent nie ustawi go w powloce (`bash-rules.js` › CLAUDE_CONFIG_DIR), ale obejscia z punktu o rundzie 8 wyzej nadal dzialaja. Pewny auto-merge = recenzja poza kontrola agenta.

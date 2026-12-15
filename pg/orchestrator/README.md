@@ -57,6 +57,26 @@ it is how dropped tasks surface.
 - Plan the order and the reversible choices yourself, with one cited ground per change; ask only what only the owner
   knows, money, irreversible steps and exception phrases (lesson 26).
 
+## Method review (owner rule 2026-12-15: "change the method, not the next symptom")
+The orchestrator is a manager judged by results, not by progress. Each report is read for cost: stage time, attempts, idle hardware, what failed and where.
+Trigger: one stage fails twice (any reason), a unit of work costs far more than its last measured run, or a resource (GPU, CPU cores, RAM) sits idle while work waits.
+Steps:
+1. Read the logs, not the 400-character note: timestamps, which gate, which process held the resource.
+2. Classify the failure: could it have surfaced earlier and cheaper? If yes, the fix is a cheap check placed before the expensive stage (CPU preflight before a GPU render), not another retry.
+3. Doubt the measuring instrument before the measured thing: run the gate on known-good references; if it rejects them, the gate is miscalibrated.
+4. Check the environment against the tool's own docs before tuning parameters (a missing performance flag cost ~45 % time).
+5. Prefer the smallest experiment that answers the decision (same 10 s clip for 3 models, not 3 full outputs on different texts).
+6. Reversible method changes: decide. Changing something the owner ordered: propose with measured cost (time saved, risk).
+7. Record the class of failure in LESSONS.md so the next project starts with the fix.
+Resource split: "one heavy task at a time" applies to the contended resource (GPU, tight RAM). Idle CPU cores go to CPU-only work of queued streams at low priority on separate cores.
+
+
+### Process improvement is the orchestrator's job (owner rule 2026-12-15 ~11:20)
+The orchestrator improves the process permanently, not only the current run:
+1. Same turn a method fix is decided: one row in `LESSONS.md` (problem -> method change, date). Not only in the task register or the session's repo.
+2. At the first safe moment (between stages, nothing rendering on the affected code; not waiting for the whole goal): promote each lesson to a gate or a rule where it belongs (pipeline repo check with a test on the real case; PG via ADR-0008 observe -> block after incident; agent instruction via postmortem procedure). Never mid-run in a session that is rendering.
+3. Next comparable run: check which gates fired. A lesson that never fired and prevented nothing is struck, so the list does not grow dead rules.
+
 ## Files
 - `templates/TASK-LEDGER.md` — ledger skeleton
 - `templates/session-brief.md` — first message for a project session
@@ -94,5 +114,6 @@ The orchestrator assumes these happen and looks for them; a session saying "done
 | Agreeing with the orchestrator | session confirms a hypothesis it was handed | ask for the evidence that would refute it; never send conclusions, send questions |
 | Stopping early / waiting idle | "waiting for X" while independent work exists | name the independent row in the wake message |
 | Rushing before a deadline | quality gates skipped near an outage or the end of a run | no new work in the last 30 minutes; safe point instead |
+| Looping on symptoms | the same stage fails again and the session patches the next symptom (new gate, new seed, new retry) | after the 2nd failure of one stage: stop retries, ask why this class of failure reaches the expensive stage at all; fix the method (see Method review) |
 The orchestrator applies the same list to itself: its own claims to the owner carry VERIFIED / UNVERIFIED and the source.
 Budget: one spot-check per stream per cycle at most — a sample, not a re-run of the work.

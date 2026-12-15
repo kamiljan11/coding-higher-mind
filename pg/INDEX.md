@@ -36,6 +36,7 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `hooks/lib/arch-signals.js` | arch-signals (2026-10-04, decyzja uzytkownika: architektura pilnowana TWARDO przy T2+): czy diff zmienia ARCHITEKTURE. |
 | `hooks/lib/bash-rules.js` | Reguly bash-guard jako czysta funkcja (landscape #3/#4/#13/#19/#20). Hook (hooks/bash-guard.js) = cienka powloka: wejscie -> evaluate() -> exit code. |
 | `hooks/lib/changed-lines.js` | Liczba zmienionych linii, ktora decyduje o progu T2/T3 (risk-tier.js). Jedno zrodlo dla stop-gate (niezacommitowane zmiany sesji) i dla pg-review krok 0 … |
+| `hooks/lib/context-need.js` | Context-sufficiency gate (uzytkownik 2026-12-14, ADR-0025): does the human prompt ask for a decision, a number or a state, i.e. |
 | `hooks/lib/css-balance.js` | Bilans nawiasow {} () [] — bramka 0-tokenowa (lekcja 2026-10-06: niedomkniety @media przeszedl lint, tsc, vitest, build i qa-matrix, bo parser CSS jest … |
 | `hooks/lib/gate-log.js` | Telemetria bramek. Kazdy hook zapisuje ran / skipped / blocked do ~/.claude/logs/gates.jsonl. |
 | `hooks/lib/index-guard.js` | Index-shrink rule (Higher Mind film gap 1, 2026-11-28). OBSERVE (ADR-0008): edit-guard logs would_block, never blocks. |
@@ -45,6 +46,7 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `hooks/lib/outgoing-text.js` | Outgoing texts (film gap 2, 2026-11-28): banned characters (long dash U+2014, en dash U+2013) in texts read by people. |
 | `hooks/lib/overrides.js` | overrides: wyjatki od bramek poziomow A/B/C — TTL i limity uzyc (POLICY; wlasciciel liczb cytowanych w CLAUDE.md). |
 | `hooks/lib/pressure.js` | Pressure in uzytkownik's message (film gap 6, 2026-11-28, film block 4: the AI agrees under pressure). |
+| `hooks/lib/prompt-text.js` | Text of a human prompt as the classifiers see it: no code blocks, quotes, envelopes (<task-notification> etc.) or pasted hook echoes, no diacritics (ASCII … |
 | `hooks/lib/protected-paths.js` | Jedno zrodlo prawdy „co jest warstwa kontrolna PG" dla bash-guard (komendy) i edit-guard (Edit/Write/MCP). |
 | `hooks/lib/risk-tier.js` | Router ryzyka (deterministyczny, 0 tokenow). Klasyfikuje zmiane do tieru T0..T3 na podstawie |
 | `hooks/lib/shell-parse.js` | Parser powloki dla bash-guard (landscape #13). Reguly regexowe na SUROWEJ komendzie dawaly exit 0 na: `sh -c "rm -rf src"`, `x=$(rm -rf src)`, `'r'm -rf src` … |
@@ -80,6 +82,7 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/GLOSSARY.md` | Slownik terminow PG i procedura dodania bramki — dla obcego seniora przejmujacego ~/.claude |
 | `pg/ai-patterns.md` | Wzorce zachowan agentow AI: zmierzona liczba -> przeciwwaga w PG |
 | `pg/cases.md` | PG · CASES — biblioteka przypadkow floty (blizny -> bramki) (2026-09-05) |
+| `pg/context.md` | Wystarczalnosc kontekstu przed decyzja albo odpowiedzia mierzalna — test, drabina zrodel, kiedy pytac uzytkownika |
 | `pg/council.md` | PG · COUNCIL — narada dzialow i wspolne decydowanie (2026-09-12) |
 | `pg/design.md` | PG · DESIGN — przed pierwsza linia kodu (2026-09-05) |
 | `pg/diagrams.md` | Diagramy architektury — katalog widokow, kontrakt, swiezosc (wlasciciel tematu) |
@@ -122,6 +125,7 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/adr/0022-karta-taska-plan-wykonawczy-observe.md` | ADR-0022: Karta kroku planu wykonawczego i straznik w trakcie (observe) |
 | `pg/adr/0023-lokalnie-gdzie-sie-da-koszty-observe.md` | ADR-0023: Lokalnie, gdzie sie da — koszty produkcyjne (observe) |
 | `pg/adr/0024-sprzatanie-po-sobie-observe.md` | ADR-0024: Sprzatanie po sobie — co sesja zostawia (observe) |
+| `pg/adr/0025-bramka-kontekstu-observe.md` | ADR-0025: Bramka wystarczalnosci kontekstu — sygnal przy pytaniu o decyzje, liczbe albo stan (observe) |
 
 ## pg/orchestrator/
 

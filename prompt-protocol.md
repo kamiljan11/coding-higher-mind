@@ -23,6 +23,8 @@ Pelny raport: outputs sesji Cowork `quality-pipeline/03-ANTY-HALUCYNACJE-RESEARC
    Zakaz zmyslania liczb, nazw, cen, wersji, URL-i, cytatow.
 3. Read-before-assert: swiat -> search/fetch; kod -> otworz definicje przed uzyciem;
    pakiet -> zweryfikuj w rejestrze/lockfile (anty-slopsquatting).
+   Pytanie o decyzje / liczbe / stan: test wystarczalnosci i drabina zrodel -> `pg/context.md` (linia `[KONTEKST]`
+   z `hooks/lib/context-need.js`, ADR-0025; sygnal, bez blokady).
 4. Context-only + citation-or-retract: odpowiadaj tylko z dostarczonych materialow;
    twierdzenie bez pokrycia -> usun albo [NIEPEWNE]. Dlugie dokumenty: quote-first
    (najpierw dokladne cytaty, potem odpowiedz z cytatow; Anthropic: do +30% jakosci).

@@ -79,9 +79,14 @@ const CONTROL_FILES_RX = [
   // security-review r6 (2026-11-14): agent przepisujacy wlasny transkrypt (sed -i / Write) usuwalby wpis host_synthetic
   // i zostawial podrobiony `turnOrigin:"human"`. Pisze je tylko Claude Code (poza hookami); odczyt wolny.
   // r10: takze rodzenstwo `<sid>.jsonl.gz` / `.jsonl.bak` — podmiana przez archiwum i rozpakowanie na miejsce.
-  new RegExp('^' + escapeRx(C) + '/projects/.+\\.jsonl(\\.[^/]+)?$'),
+  // Drugi profil Claude Code (~/.claude-<nazwa>, CLAUDE_CONFIG_DIR; 2026-12-09): pg-self-approve czyta tez jego projects/,
+  // wiec te same reguly obejmuja ~/.claude-*/projects, a sam katalog profilu chroni przed podmiana (mv/ln) jak /.claude$.
+  // security-review 2026-12-09 (META-JSON-ROLE-SPOOF): rola recenzenta = `agentType` z subagents/*.meta.json, ktorego
+  // .jsonl nie powtarza; przepisanie meta zwyklego subagenta na `security-reviewer` podrabialo dowod recenzji.
+  new RegExp('^' + escapeRx(H) + '/\\.claude(-[^/]+)?/projects/.+\\.(jsonl|meta\\.json)(\\.[^/]+)?$'),
   // r7: podmiana calego katalogu projektu (mv/rm/ln katalogu z transkryptami) — sam katalog projects i projects/<slug>.
-  new RegExp('^' + escapeRx(C) + '/projects(/[^/]+)?$'),
+  new RegExp('^' + escapeRx(H) + '/\\.claude(-[^/]+)?/projects(/[^/]+)?$'),
+  new RegExp('^' + escapeRx(H) + '/\\.claude-[^/]+$'),
   new RegExp('^' + escapeRx(H) + '/\\.(gitconfig|bashrc|bash_profile|profile|zshrc|zprofile)$'),
   /\/documents\/(windows)?powershell\/[^/]*profile\.ps1$/,
   /\/\.git\/(config|hooks\/.*)$/,          // lokalny core.hooksPath / podmienione hooki repo
