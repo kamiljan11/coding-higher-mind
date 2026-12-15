@@ -9,7 +9,7 @@ into these releases.
   fails twice the orchestrator stops the retries and asks why that class of failure reaches the expensive stage at all:
   a cheap check before it, the measuring instrument tested on known-good references, the environment compared with the
   tool's own docs, the smallest experiment that decides. Every method fix is a lesson the same turn and becomes a gate at
-  the first safe moment; lessons that never fire are struck. Lessons 30-44 from one night of video rendering (audio
+  the first safe moment; lessons that never fire are struck. Lessons 30-48 from one day of video rendering (audio
   checks moved before the GPU render, a fix that only changed the measure counted as loosening, a mixing primitive that
   started every volume dip up to 93 ms late, unreported runs killed by a memory watchdog). The context-sufficiency gate
   (ADR-0025, observe) is in the same export.

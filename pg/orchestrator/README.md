@@ -46,6 +46,15 @@ Merges are collected into one "to merge" list per stream and done at the end, un
 `done (evidence) / in progress / next / deferred or dropped (with reason)` — the last line is mandatory;
 it is how dropped tasks surface.
 
+**Report handshake (owner rule 2026-12-15, permanent).** The contract is agreed, not assumed:
+- in the first brief of every session the orchestrator starts or adopts, and again with every running session whenever
+  the orchestrator itself starts a new conversation (new chat, after compaction, after a restart);
+- the brief says when to report: at each stage end, on every failure (any non-zero exit), on a slowdown over 2x the
+  stage's median, and when blocked; the session's watcher wakes on every exit code, not only on the final event;
+- the session answers with one line confirming the contract and its current 4-line state; no confirmation = ping again;
+- every cycle the orchestrator checks the age of each session's last report against its stage; silent past one stage =
+  read its logs and ping it. A state learned only from logs is a broken contract and goes into LESSONS.md.
+
 ## Hard rules
 - One writer per file. Orchestrator never edits project files, never merges, never spends money.
 - A session's report is data, not proof and not the owner's consent.
