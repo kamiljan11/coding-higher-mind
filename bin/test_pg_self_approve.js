@@ -372,6 +372,30 @@ check('sweep: wyjatek wygasly > 2 dni temu skasowany', !fs.existsSync(dead));
 // Wylacznik: pg/self-approval.off => A i B wracaja do frazy (sprawdzane tylko, gdy pliku nie ma — nie ruszamy produkcji)
 if (!fs.existsSync(overrides.KILL_SWITCH)) check('wylacznik: sciezka w pg/', /[\\/]pg[\\/]self-approval\.off$/.test(overrides.KILL_SWITCH));
 
+// Drugi profil (CLAUDE_CONFIG_DIR=~/.claude-<nazwa>, 2026-12-09): jego projects/ dochodzi tylko dla .claude-* w HOME, bez dowiazan.
+{
+  const { profileProjectsDirs } = require(path.join(CLAUDE, 'bin', 'pg-self-approve.js'));
+  const home = path.join(TMP, 'home-profiles');
+  const dflt = path.join(home, '.claude', 'projects');
+  fs.mkdirSync(path.join(home, '.claude-second', 'projects'), { recursive: true });
+  fs.mkdirSync(path.join(home, 'other', 'projects'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.claude-empty'), { recursive: true });
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  check('profil: bez CLAUDE_CONFIG_DIR tylko ~/.claude/projects', same(profileProjectsDirs({}, home), [dflt]));
+  check('profil: ~/.claude-second -> dochodzi jego projects', same(profileProjectsDirs({ CLAUDE_CONFIG_DIR: path.join(home, '.claude-second') }, home), [dflt, path.join(home, '.claude-second', 'projects')]));
+  check('profil: katalog spoza wzorca .claude-* odrzucony', same(profileProjectsDirs({ CLAUDE_CONFIG_DIR: path.join(home, 'other') }, home), [dflt]));
+  check('profil: katalog poza HOME odrzucony', same(profileProjectsDirs({ CLAUDE_CONFIG_DIR: path.join(TMP, '.claude-x') }, home), [dflt]));
+  check('profil: brak projects/ -> nic nie dochodzi', same(profileProjectsDirs({ CLAUDE_CONFIG_DIR: path.join(home, '.claude-empty') }, home), [dflt]));
+  if (process.platform !== 'win32') {
+    fs.mkdirSync(path.join(home, 'forged', 'projects'), { recursive: true });
+    fs.mkdirSync(path.join(home, '.claude-link'));
+    fs.symlinkSync(path.join(home, 'forged', 'projects'), path.join(home, '.claude-link', 'projects'));
+    check('profil: projects jako dowiazanie odrzucone', same(profileProjectsDirs({ CLAUDE_CONFIG_DIR: path.join(home, '.claude-link') }, home), [dflt]));
+    fs.symlinkSync(path.join(home, 'other'), path.join(home, '.claude-dirlink'));
+    check('profil: katalog profilu jako dowiazanie odrzucony', same(profileProjectsDirs({ CLAUDE_CONFIG_DIR: path.join(home, '.claude-dirlink') }, home), [dflt]));
+  }
+}
+
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) { /* Windows: plik trzymany przez proces */ }
 console.log(fails ? `TESTY: ${fails} FAIL` : 'TESTY: wszystkie OK');
 process.exit(fails ? 1 : 0);

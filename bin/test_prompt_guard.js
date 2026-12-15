@@ -397,6 +397,12 @@ for (const row of OV) {
     const projDir = path.join(os.homedir(), '.claude', 'projects', '-x');
     chk('protected-paths: transkrypt ~/.claude/projects/*.jsonl = warstwa kontrolna', pp.isControlPlane(path.join(projDir, 'abc.jsonl')) && pp.isControlPlane(path.join(projDir, 'abc', 'subagents', 'a.jsonl')));
     chk('protected-paths: pamiec projektu (memory/*.md) nie jest warstwa kontrolna', !pp.isControlPlane(path.join(projDir, 'memory', 'MEMORY.md')));
+    // Drugi profil (2026-12-09): ~/.claude-<nazwa>/projects czyta pg-self-approve, wiec ta sama ochrona; pamiec wolna.
+    const prof = path.join(os.homedir(), '.claude-drugi');
+    chk('protected-paths: transkrypt ~/.claude-*/projects = warstwa kontrolna', pp.isControlPlane(path.join(prof, 'projects', '-x', 'a.jsonl')) && pp.isControlPlane(path.join(prof, 'projects', '-x', 's', 'subagents', 'a.jsonl.gz')));
+    chk('protected-paths: podmiana ~/.claude-* lub jego projects = warstwa kontrolna', pp.isControlPlane(prof) && pp.isControlPlane(path.join(prof, 'projects')) && pp.isControlPlane(path.join(prof, 'projects', '-x')));
+    chk('protected-paths: subagents/*.meta.json (rola recenzenta) = warstwa kontrolna w obu profilach', pp.isControlPlane(path.join(prof, 'projects', '-x', 's', 'subagents', 'agent-a.meta.json')) && pp.isControlPlane(path.join(projDir, 's', 'subagents', 'agent-a.meta.json')));
+    chk('protected-paths: ~/.claude-*/projects/*/memory i inne katalogi profilu wolne', !pp.isControlPlane(path.join(prof, 'projects', '-x', 'memory', 'MEMORY.md')) && !pp.isControlPlane(path.join(prof, 'session-env', 'x')) && !pp.isControlPlane(path.join(os.homedir(), '.claudefoo', 'projects', 'a.jsonl')));
     // Bramka CI_MINUTES (security-review 2026-12-06 SEC-1): listy przepuszczajace push i cache prywatnosci = warstwa kontrolna.
     const ppHere = require(path.join(__dirname, '..', 'hooks', 'lib', 'protected-paths.js'));
     const cm = ['tools/ci-vm/repos.conf', 'tools/project-start/hosted-ok.conf', 'logs/ci-minutes-privacy.json', 'pg/ci-minutes.off'];

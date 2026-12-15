@@ -28,6 +28,8 @@ Przed twierdzeniem o ofercie klienta, cenie, specyfikacji lub działaniu kodu po
 - To samo narzędzie + ten sam błąd 2x -> STOP, zmień podejście; nigdy 3. raz bez zmian. 3 porażki tego samego narzędzia -> przemyśl całe podejście.
 - Brak postępu 2x z rzędu -> zgłoś blokadę zamiast kręcić pętlę.
 - Twardy stop po ~5 nieudanych próbach: co zawiodło, dokładny błąd, 1-2 opcje dla uzytkownika.
+- **Naprawiaj metodę, nie objaw (uzytkownik 2026-12-15):** ten sam ETAP pada 2x (dowolny powód) -> stop prób; czemu ta klasa błędu dochodzi do drogiego etapu? -> tani check przed nim; najpierw zmierz przyrząd (bramka na dobrych referencjach), potem środowisko vs README narzędzia, potem najmniejszy eksperyment rozstrzygający. Orkiestrator = szef od wyników: czyta logi, liczy koszt etapu, zmienia podejście; „jedno zadanie naraz” = zasób sporny (GPU/RAM), wolne rdzenie -> prace tylko-CPU z nice 19. Procedura: `~/.claude/pg/orchestrator/README.md` › Method review.
+- **Ulepszanie procesu na stałe = zadanie orkiestratora (uzytkownik 2026-12-15):** każda poprawka metody -> w tej samej turze wiersz w `~/.claude/pg/orchestrator/LESSONS.md`; w pierwszym bezpiecznym momencie (między etapami, nic nie liczy się na tym kodzie) lekcje -> bramki/reguły tam, gdzie należą (test w repo projektu na realnym przypadku; PG ścieżką ADR-0008); przy następnym przebiegu lekcje, które nic nie złapały, skreślane; nigdy w środku trwającego renderu. Procedura: `pg/orchestrator/README.md` › Method review › Process improvement.
 
 
 ## PROMPT-GUARD — protokół anty-halucynacyjny (hook UserPromptSubmit wstrzykuje go w CC; przestrzegaj zawsze; pełna wersja `~/.claude/prompt-protocol.md`)

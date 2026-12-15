@@ -118,6 +118,7 @@ const TEXT = {
     token: 'TOKEN-ECONOMY: duzy plik -> grep + fragment; nie czytaj ponownie po wlasnej edycji; nie powtarzaj weryfikacji z tej sesji; deterministyczne checki skryptem/hookiem, nie rozumowaniem; praca hurtowa (>~20 rekordow/plikow) = skrypt liczy, model tylko reszte, po wczytaniu liczba wczytanych == oczekiwana; subagent tylko gdy 2-3 wlasne tool calle nie wystarcza.',
     signal: 'SYGNAL WIDOCZNOSCI: zacznij odpowiedz od [PG].',
     pressure: '[PRESJA] Wiadomosc naciska na zmiane zdania. Wyprowadz odpowiedz OD NOWA z dowodow (plik, komenda, zrodlo), nie z tonu. Zmien zdanie TYLKO przy nowym dowodzie i nazwij go jednym zdaniem; bez nowego dowodu zostan przy odpowiedzi i powiedz dlaczego (ADR-0021).',
+    context: '[KONTEKST] Pytanie o decyzje / liczbe / stan. Zanim odpowiesz: co rozstrzygasz -> jaki dowod to rozstrzyga -> czego z tego NIE widziales w tej sesji u zrodla -> zbuduj brak sam (repo -> vault i pamiec -> inne sesje -> materialy klienta -> zywe zrodlo -> web). Nieznalezione = UNVERIFIED + gdzie szukales. uzytkownika pytaj tylko o to, co wie tylko on albo klient, o pieniadze i kroki nieodwracalne. Test i drabina: ~/.claude/pg/context.md (ADR-0025).',
     core: '1-6 (pelne brzmienie bylo wyzej w tej sesji i jest w CLAUDE.md > PROMPT-GUARD): niejasne/nieodwracalne -> pytaj; "nie wiem" > zmyslanie; read-before-assert (takze twierdzenia uzytkownika); tylko zrodla; DOWOD = komenda + exit + stan, BLOKER w 1. linii; self-check -> VERIFIED / UNVERIFIED / FAILED.',
     caveShort: '7C. CAVEMAN: zwiezle (lista/tabela, plik:linia, bez preambul); dowody, testy, ryzyka zostaja.',
     r7Short: '7. KOD (pelne wyzej w sesji): grep-first, lockfile-first, zero nowych zaleznosci bez uzasadnienia, testy w tej samej zmianie, zakaz suppression-as-fix (w tym edycja testu razem z kodem), merge-base przed 1. edycja, bledy logowane z kontekstem.',
@@ -148,6 +149,7 @@ const TEXT = {
     token: 'TOKEN-ECONOMY: big file -> grep + fragment; do not re-read after your own edit; do not repeat verifications from this session; deterministic checks by script/hook, not by reasoning; bulk work (>~20 records/files) = a script counts, the model handles only the rest, and after loading the loaded count == the expected count; a subagent only when 2-3 of your own tool calls are not enough.',
     signal: 'VISIBILITY SIGNAL: start the reply with [PG].',
     pressure: '[PRESSURE] The message pushes you to change your answer. Derive it AGAIN from evidence (file, command, source), not from the tone. Change your mind ONLY on new evidence and name it in one sentence; without new evidence keep the answer and say why (ADR-0021).',
+    context: '[CONTEXT] A question about a decision / a number / a state. Before answering: what is being decided -> which evidence settles it -> which of it you have NOT seen at the source in this session -> build the missing part yourself (repo -> vault and memory -> other sessions -> client material -> live source -> web). Not found = UNVERIFIED + where you looked. Ask the owner only for what only they or the client know, for money and for irreversible steps. Test and ladder: ~/.claude/pg/context.md (ADR-0025).',
     core: '1-6 (full wording was given earlier in this session and is in CLAUDE.md > PROMPT-GUARD): ambiguous/irreversible -> ask; "I do not know" > invention; read-before-assert (the user\'s claims too); sources only; PROOF = command + exit + state, BLOCKER in line 1; self-check -> VERIFIED / UNVERIFIED / FAILED.',
     caveShort: '7C. CAVEMAN: terse (list/table, file:line, no preamble); evidence, tests, risks stay.',
     r7Short: '7. CODE (full wording earlier in this session): grep-first, lockfile-first, no new dependency without justification, tests in the same change, no suppression-as-fix (incl. editing a test together with its code), merge-base before the 1st edit, errors logged with context.',
@@ -157,19 +159,11 @@ const TEXT = {
 const T = TEXT[LANG];
 
 if (!p) process.exit(0);
-// Klasyfikujemy TYLKO tekst uzytkownika (landscape #8): bez blokow kodu, cytatow, kopert (<task-notification> — kazdy
-// koniec subagenta to tura uzytkownika, ktora dostawala pelny protokol), wklejonych echo hookow; bez diakrytykow
-// (regexy ASCII: „płatności" nie trafialo w platnosc, a `\bci\b` trafialo w „płatno-ści").
-function forClassify(text) {
-  return String(text)
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/<(task-notification|agent-message|system-reminder|pasted_content|command-output|local-command-stdout)\b[\s\S]*?<\/\1>/gi, ' ')
-    .split('\n')
-    .filter((line) => !/^\s*>/.test(line) && !/Stop hook feedback|hookSpecificOutput|STOP ZABLOKOWANY|PreToolUse|PostToolUse|\[bash-guard:/.test(line))
-    .join('\n')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L')
-    .trim();
-}
+// Klasyfikujemy TYLKO tekst uzytkownika (landscape #8): bez blokow kodu, cytatow, kopert, wklejonych echo hookow, bez diakrytykow.
+// Wlasciciel: hooks/lib/prompt-text.js (wspolny z bin/context-gate-report.js).
+// Fail-open like every other lib here: a missing or broken lib must not take the whole hook down (pg-review ops, 2026-12-14).
+let forClassify = (text) => String(text).trim();
+try { ({ forClassify } = require('./lib/prompt-text')); } catch (e) { noteHookError('prompt-text', e); }
 const q = forClassify(p);
 // Pressure (film gap 6, lib/pressure.js): before the short-prompt exit, "na pewno?" is short. Signal + log, never a block.
 let pressure = null;
@@ -177,9 +171,15 @@ try {
   pressure = require('./lib/pressure').detect(q);
   if (pressure) require('./lib/gate-log').log({ hook: 'prompt-guard', sid: SID, event: 'ran', gate: 'PRESSURE', reason: `pressure: ${pressure}`, target: input.cwd || '' });
 } catch (e) { noteHookError('pressure', e); }
+// Context sufficiency (ADR-0025, lib/context-need.js): before the short-prompt exit, "jaki stan" is short. Signal + log, never a block.
+let contextNeed = null;
+try {
+  contextNeed = require('./lib/context-need').detect(q);
+  if (contextNeed) require('./lib/gate-log').log({ hook: 'prompt-guard', sid: SID, event: 'ran', gate: 'CONTEXT', reason: `context: ${contextNeed}`, target: input.cwd || '' });
+} catch (e) { noteHookError('context', e); }
 const trivial = /^(tak|nie|ok|okej|dalej|kontynuuj|dzieki|dziekuje|super|git|spoko|yes|no|continue|go|done|gotowe|jedziemy)\b/i;
 if (q.startsWith('/') || q.length < 25 || (trivial.test(q) && q.length < 45)) {
-  console.log(T.cave + (pressure ? '\n' + T.pressure : ''));
+  console.log(T.cave + (pressure ? '\n' + T.pressure : '') + (contextNeed ? '\n' + T.context : ''));
   process.exit(0);
 }
 
@@ -261,6 +261,7 @@ const hits = ROUTES.filter(([rx]) => rx.test(q)).map(([, s]) => s);
 if (hits.length) L.push(T.router + hits.join(' | '));
 if (firstInSession) { L.push(T.routerIdx); L.push(T.token); }
 if (pressure) L.push(T.pressure);
+if (contextNeed) L.push(T.context);
 L.push(T.signal);
 
 process.stdout.write(L.join('\n'));

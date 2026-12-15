@@ -236,8 +236,7 @@ function reviewerTranscripts(run, sha) {
   const runBase = path.basename(run).toLowerCase();
   const shaTag = sha ? `diff_sha256=${sha}` : '';
   const out = [];
-  const projects = projectsDir();
-  for (const proj of safeList(projects)) {
+  for (const projects of projectsDirs()) for (const proj of safeList(projects)) {
     for (const sess of safeList(path.join(projects, proj))) {
       const dir = path.join(projects, proj, sess, 'subagents');
       for (const f of safeList(dir).filter((x) => x.endsWith('.meta.json'))) {
@@ -371,11 +370,26 @@ function toolInputsText(raw) {
   return parts.join('\n');
 }
 
-// Katalog transkryptow; nadpisanie tylko w %TEMP% (testy) — jak PG_OVERRIDES_DIR w overrides.js.
-function projectsDir() {
+// Katalogi transkryptow; nadpisanie tylko w %TEMP% (testy) — jak PG_OVERRIDES_DIR w overrides.js.
+// Drugi profil Claude Code (CLAUDE_CONFIG_DIR=~/.claude-<nazwa>, 2026-12-09): sesja tego profilu zapisuje transkrypty
+// recenzentow w <profil>/projects, wiec bez niego pg-merge-bezpieczny nie widzial zadnej recenzji. Przyjmujemy tylko
+// katalog bezposrednio w HOME o nazwie .claude-*, bez dowiazan (realpath == sciezka): ustawienie CLAUDE_CONFIG_DIR
+// przez agenta blokuje bash-rules, a zapis w <profil>/projects chroni protected-paths (jak ~/.claude/projects).
+function profileProjectsDirs(env, home) {
+  const out = [path.join(home, '.claude', 'projects')];
+  const cfg = env.CLAUDE_CONFIG_DIR;
+  if (!cfg) return out;
+  const dir = path.resolve(cfg);
+  if (path.dirname(dir) !== path.resolve(home) || !/^\.claude-[\w.-]+$/.test(path.basename(dir))) return out;
+  const proj = path.join(dir, 'projects');
+  try { if (fs.realpathSync(proj) !== proj) return out; } catch (e) { return out; }
+  return out.concat(proj);
+}
+
+function projectsDirs() {
   const env = process.env.PG_PROJECTS_DIR;
-  if (env && path.resolve(env).toLowerCase().startsWith(path.resolve(os.tmpdir()).toLowerCase() + path.sep)) return path.resolve(env);
-  return path.join(CLAUDE_DIR, 'projects');
+  if (env && path.resolve(env).toLowerCase().startsWith(path.resolve(os.tmpdir()).toLowerCase() + path.sep)) return [path.resolve(env)];
+  return profileProjectsDirs(process.env, os.homedir());
 }
 
 function safeList(dir) {
@@ -538,7 +552,7 @@ function main(argv) {
 
 // reviewerTranscripts/bindTranscripts/findingsIdsOf: tez dla pg-merge-dowod.js (dowod recenzji T1/T2 pod auto-merge).
 module.exports = {
-  evaluate, runKey, rolesFor, reviewerTranscripts, bindTranscripts, transcriptProblem, findingsIdsOf,
+  evaluate, runKey, rolesFor, reviewerTranscripts, profileProjectsDirs, bindTranscripts, transcriptProblem, findingsIdsOf,
   mentionsPath, promptOf, midTaskMessages, hasFindingsJson, leadingFindings, finalOutput, agentOverridden, findingKey, unboundVerdicts, workingDiff, sha256, norm, REQUIRED_ROLES, MAX_RUN_AGE_MS, main,
 };
 
