@@ -129,6 +129,22 @@ try {
     if (ahead > 0) tail.push(`[PG-SYNC] ${ahead} lokalnych commitow PG nie ma w kopii na GitHubie: node ~/.claude/bin/pg-sync.js push`);
   }
 } catch (e) { /* brak gita = brak przypomnienia, sesja startuje normalnie */ }
+// Blizny (ADR-0028, observe): zapis blizny zalezal od pamieci agenta (18.12: 610 naprawionych blocker/major w 7 dni,
+// 483 rule_id poza pg/cases.md). Sesje pracujace nad PG i orkiestratory (scratch-workspaces) dostaja 1 linie z liczbami.
+try {
+  const cwdS = path.resolve(input.cwd || process.cwd());
+  const pgDir = path.join(require('os').homedir(), '.claude');
+  if (cwdS === pgDir || cwdS.startsWith(pgDir + path.sep) || /scratch-workspaces/.test(cwdS)) {
+    const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'pg-scars.js'), '--json'], { encoding: 'utf8', timeout: 3000, windowsHide: true });
+    if (r.status === 0) {
+      const j = JSON.parse(r.stdout);
+      const n = j.recurring_not_in_cases.length, l = j.lessons_not_promoted.length;
+      if (n + l > 0) tail.push(`[BLIZNY] ${n} regul z recenzji powtarza sie bez wpisu w pg/cases.md, ${l} lekcji bez awansu do bramki/case: node ~/.claude/bin/pg-scars.js`);
+    } else require('./lib/gate-log').log({ hook: 'session-context', event: 'skipped', reason: `pg-scars: ${r.error ? r.error.code : 'exit ' + r.status} ${String(r.stderr || '').slice(0, 100)}`, target: cwdS });
+  }
+} catch (e) {   // blad narzedzia blizn = brak linii i slad w gates.jsonl; sesja startuje normalnie
+  try { require('./lib/gate-log').log({ hook: 'session-context', event: 'skipped', reason: `pg-scars: ${e.message}`.slice(0, 160) }); } catch (e2) { /* log niedostepny: start sesji wazniejszy */ }
+}
 // Zgodnosc z ustalona architektura (decyzja uzytkownika 2026-10-11): skrypt 0-tokenowy, 1-3 linie, tylko gdy sa problemy.
 // Pelna lista z propozycjami = na zadanie (stare problemy naprawiamy na „napraw"); drift z tej sesji lapie stop-gate.
 try {

@@ -34,7 +34,7 @@ kompakcji, bez promptow agentow). Prototyp klasyfikatora na tekscie po `forClass
   Stad limit 600 znakow (dlugi prompt = brief, ktory sam niesie kontekst).
 - Strona WYJSCIA zmierzona tym samym przebiegiem (ostatnia wiadomosc tury): „czekamy na / zablokowane przez” 25 tur,
   bez odczytu 1; „nie mam dostepu / nie jest podlaczone” 29 tur, bez odczytu 2 (oba uczciwe: brak narzedzia). Za malo na hook.
-- Czego NIE zmierzono: czy odpowiedzi bez odczytu byly bledne; kont KamilJan/client-app osobno; promptow po angielsku (0 w probie).
+- Czego NIE zmierzono: czy odpowiedzi bez odczytu byly bledne; kont owner-profile/client-app osobno; promptow po angielsku (0 w probie).
 
 ## C. Incydenty (proporcjonalnosc)
 

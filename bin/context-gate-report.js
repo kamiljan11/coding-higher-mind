@@ -25,7 +25,7 @@ const SUMMARY_RX = /^(This session is being continued from a previous conversati
 const MIN_N = 30; // review criterion of ADR-0025: below it the share is not a verdict (JSON: enough_data false)
 // Token-like strings in a sampled prompt head: known key prefixes followed by 8+ characters, or any 40+ character run.
 const TOKEN_RX = new RegExp('\\b(' + ['sk-', 'gh' + 'p_', 'gh' + 'o_', 'github_' + 'pat_', 'sb' + 'p_', 'xox[abp]-', 'AK' + 'IA'].join('|') + ')[\\w-]{8,}|\\b[A-Za-z0-9_-]{40,}\\b', 'g');
-const DEFAULT_ROOTS = ['.claude', '.claude-kamiljan', '.claude-client-app'].map((d) => path.join(os.homedir(), d, 'projects'));
+const DEFAULT_ROOTS = ['.claude', '.claude-second', '.claude-client-app'].map((d) => path.join(os.homedir(), d, 'projects'));
 
 function parseArgs(argv) {
   const a = { days: 30, sample: 0, json: false, roots: DEFAULT_ROOTS };

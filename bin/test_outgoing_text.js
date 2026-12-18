@@ -37,7 +37,7 @@ const DASHED = 'Pierwsza linia — z dlugim myslnikiem.\nDruga linia czysta.\nTr
 check('isOutgoingFile: prompter .txt yes', ot.isOutgoingFile(path.join(scripts, 'a.txt'), cfg, HOME));
 check('isOutgoingFile: code file in the same folder no', !ot.isOutgoingFile(path.join(scripts, 'tool.js'), cfg, HOME));
 check('isOutgoingFile: ~/.claude no (excluded even under an include glob)', !ot.isOutgoingFile(path.join(HOME, '.claude', 'pg', 'x.md'), cfg, HOME));
-check('isOutgoingFile: blog article.json at any depth yes', ot.isOutgoingFile(path.join(HOME, 'Dane', 'video-pipeline', 'render', 'montaz', 'x', 'out', 'blog', 'slug', 'article.json'), cfg, HOME));
+check('isOutgoingFile: blog article.json at any depth yes', ot.isOutgoingFile(path.join(HOME, 'data', 'media-pipeline', 'render', 'montaz', 'x', 'out', 'blog', 'slug', 'article.json'), cfg, HOME));
 check('isOutgoingFile: side-session mail draft yes, other note no',
   ot.isOutgoingFile(path.join(HOME, '.config', 'Claude', 'side-session-notes', 's1', 'mail-do-IT.md'), cfg, HOME)
   && !ot.isOutgoingFile(path.join(HOME, '.config', 'Claude', 'side-session-notes', 's1', 'pomiar.md'), cfg, HOME));
@@ -54,7 +54,7 @@ check('message to the agent names lines 1 and 3', /linie 1\b/.test(x.ctx) && /li
 check('log reason carries counts, never the text', !/Pierwsza/.test(JSON.stringify(x.mine)), JSON.stringify(x.mine));
 
 // desktop-commander write_file to a blog article.json
-const blog = path.join(HOME, 'Dane', 'video-pipeline', 'render', 'montaz', 'r1', 'out', 'blog', 'slug');
+const blog = path.join(HOME, 'data', 'media-pipeline', 'render', 'montaz', 'r1', 'out', 'blog', 'slug');
 fs.mkdirSync(blog, { recursive: true });
 fs.writeFileSync(path.join(blog, 'article.json'), JSON.stringify({ body: 'Tekst — artykulu' }, null, 1));
 x = run(POST_EDIT, { tool_name: 'mcp__desktop-commander__write_file', tool_input: { path: path.join(blog, 'article.json') } });

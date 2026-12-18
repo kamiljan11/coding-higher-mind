@@ -22,7 +22,7 @@ try {
   git('init', '-q');
   adr('0000-template.md', 'Data: RRRR | Status: proponowane | Przeglad: 2026-01-01');
   adr('0001-baza.md', 'Data: 2026-09-01 | Status: przyjete | Drzwi: jednokierunkowe | Przeglad: 2026-10-15');
-  adr('0002-kolejka.md', 'Data: 2026-09-01 | Status: proponowane | Przeglad: 2026-12-31');
+  adr('0002-QUEUE.md', 'Data: 2026-09-01 | Status: proponowane | Przeglad: 2026-12-31');
   adr('0003-stare.md', 'Data: 2026-08-01 | Status: zastapione przez ADR-0004 | Przeglad: 2026-09-01');
   adr('0004-pg.md', 'Data: 2026-09-10 | Status: przyjęte', 'Nie licza sie dni przegladu floty (ruch — 2026-09-20).\nPrzegląd razem z ADR-0007: 2026-10-20.');
   adr('0006-czesc.md', 'Data: 2026-09-10 | Status: zastapione czesciowo przez ADR-0007 | Przeglad: 2026-10-05');
@@ -34,7 +34,7 @@ try {
   const items = scan(root, '2026-11-02');
   const by = (f, k) => items.find((i) => i.file.endsWith(f) && i.kind === k);
   check('przeglad z naglowka po terminie -> overdue', by('0001-baza.md', 'overdue') && by('0001-baza.md', 'overdue').date === '2026-10-15', JSON.stringify(items));
-  check('proponowane > 14 dni od pierwszego commitu -> proposed', !!by('0002-kolejka.md', 'proposed'), JSON.stringify(items));
+  check('proponowane > 14 dni od pierwszego commitu -> proposed', !!by('0002-QUEUE.md', 'proposed'), JSON.stringify(items));
   check('status koncowy (zastapione) pominiety', !items.some((i) => i.file.endsWith('0003-stare.md')));
   check('szablon 0000 pominiety', !items.some((i) => i.file.endsWith('0000-template.md')));
   check('linia „Przegląd razem z ADR-0007: data” (diakrytyki) -> overdue', by('0004-pg.md', 'overdue') && by('0004-pg.md', 'overdue').date === '2026-10-20', JSON.stringify(items));

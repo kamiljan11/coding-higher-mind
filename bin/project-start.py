@@ -11,7 +11,7 @@ Before coding in a repo, three things that cost money or disk when skipped:
    keep list. The branch itself stays (`git worktree remove`, never `--force`). It also lists open PRs: merge or close
    them before new work, instead of piling new branches on old ones.
 3. Duplicates: another clone of the same GitHub repo elsewhere on disk (SCAN_ROOTS; env PROJECT_START_SCAN =
-   colon-separated folders, default ~/src:~/Documents:~/Dane) = work in one place.
+   colon-separated folders, default ~/src:~/Documents:~/data) = work in one place.
 
 Observe only: nothing blocks. Consumer: hooks/session-context.js (offline mode, a few lines at session start).
 Pre-push gate CI_MINUTES (blocks, uzytkownik 2026-12-06): project-start.py --repo PATH --push-check URL (git-hooks/pre-push).
@@ -46,7 +46,7 @@ PUBLIC_TTL_S = 86400  # a cached "public" is re-checked daily: a repo made priva
 PRIVACY_TTL_S = 86400  # a cached "private" is re-checked daily too (a 404 that became a public repo); older entries
 # are used only when the API fails, which keeps the gate alive when the anonymous limit (60/h) runs out (review r2)
 HOME = Path.home()
-SCAN_ROOTS = [Path(p) for p in os.environ.get("PROJECT_START_SCAN", f"{HOME}/src:{HOME}/Documents:{HOME}/Dane").split(":")]
+SCAN_ROOTS = [Path(p) for p in os.environ.get("PROJECT_START_SCAN", f"{HOME}/src:{HOME}/Documents:{HOME}/data").split(":")]
 SCAN_DEPTH = 4
 SCAN_BUDGET_S = 1.5
 IDLE_H = 24

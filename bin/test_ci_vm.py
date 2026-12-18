@@ -7,9 +7,11 @@ import email.message
 import importlib.util
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 from pathlib import Path
 from unittest import mock
@@ -231,6 +233,34 @@ with tempfile.TemporaryDirectory() as d:
         Path(d, "console.log").write_text(console)
         r = subprocess.run(["bash", "-c", probe, "x", took], cwd=d, capture_output=True, text=True, check=False)
         check(f"run-vm: {took}s, console {console.strip()[:20]!r} -> {want}", r.stdout.strip() == want, (r.stdout, r.stderr))
+
+    # Two instances (ci-vm.service + ci-vm-2.service): stopping one VM must not touch the other (2026-12-15: the console
+    # cap used `pkill -x qemu-system-x86`, which would have stopped every VM on the laptop).
+    check("run-vm: no laptop-wide qemu kill in the job loop", "pkill -TERM -x qemu" not in src.split('case "${1:-}" in')[1])
+    fn = re.search(r"^stop_own_vm\(\) \{.*?^\}", src, re.DOTALL | re.MULTILINE)
+    check("run-vm: stop_own_vm found", bool(fn))
+    if fn:
+        procs = {}
+        for name in ("ci-runner", "ci-runner-2"):
+            sock = os.path.join(d, name, "monitor.sock")
+            procs[name] = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "-monitor", f"unix:{sock},server,nowait"])
+        time.sleep(0.3)
+        subprocess.run(["bash", "-c", f'STATE="$1"\n{fn.group(0)}\nstop_own_vm', "x", os.path.join(d, "ci-runner")], check=False)
+        try:
+            procs["ci-runner"].wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        check("run-vm: stop_own_vm stops its own VM", procs["ci-runner"].poll() is not None)
+        check("run-vm: stop_own_vm leaves the other instance running", procs["ci-runner-2"].poll() is None)
+        for p in procs.values():
+            p.kill()
+    # maintenance / build-image write the shared image: refuse while EITHER unit is active (idle unit = no qemu yet).
+    for tool in ("run-vm.sh", "build-image.sh"):
+        body = Path(TOOLS, tool).read_text()
+        check(f"{tool}: image-writing guard checks both units", "for unit in ci-vm.service ci-vm-2.service" in body and "is-active --quiet" in body)
+    unit2 = Path(TOOLS, "ci-vm-2.service").read_text()
+    for want in ("CI_VM_HOME=%h/vm/ci-runner-2", "CI_VM_SSH_PORT=2223", "CI_VM_RESUME=0", "CI_VM_DISK=%h/vm/ci-runner/disk.qcow2"):
+        check(f"ci-vm-2.service: {want}", want in unit2)
 
 print(f"\n{'FAIL' if fails else 'OK'}: {len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
