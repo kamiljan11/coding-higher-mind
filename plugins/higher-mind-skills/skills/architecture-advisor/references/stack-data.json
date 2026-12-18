@@ -607,7 +607,7 @@
    ]
   },
   {
-   "name": "Dane",
+   "name": "data",
    "cats": [
     {
      "id": "db",
@@ -652,7 +652,7 @@
       {
        "name": "MongoDB",
        "what": "Dokumentowa baza NoSQL.",
-       "when": "Dane o bardzo zmiennym kształcie (zwykle wystarczy JSONB w Postgres).",
+       "when": "data o bardzo zmiennym kształcie (zwykle wystarczy JSONB w Postgres).",
        "market": ""
       },
       {
@@ -700,7 +700,7 @@
       {
        "name": "Cosmos DB",
        "what": "Globalnie rozproszona NoSQL w Azure.",
-       "when": "Dane w wielu regionach świata u klienta w Azure.",
+       "when": "data w wielu regionach świata u klienta w Azure.",
        "market": ""
       }
      ]
@@ -1094,7 +1094,7 @@
       {
        "name": "Umami",
        "what": "Open-source analityka bez cookies do self-hostu.",
-       "when": "Dane analityczne na własnym serwerze.",
+       "when": "data analityczne na własnym serwerze.",
        "market": ""
       }
      ]

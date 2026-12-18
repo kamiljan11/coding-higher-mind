@@ -2,7 +2,7 @@
 
 **Problem.** Pytanie „jaka architektura?” zwykle zadajemy na poziomie komponentów (kolejka, cache, osobna funkcja). Pytanie o **styl** pada rzadziej: jaki kształt ma cały system, po czym go dzielimy i co ten kształt kupuje albo kosztuje. Bez nazwy stylu decyzje dryfują. Kilka edge functions wołających się nawzajem to przypadkowe mikroserwisy (rozproszony monolit), a `services/`, `controllers/` i `repositories/` to przypadkowy layered. Ten plik nazywa 8 stylów z worksheetu Richardsa/Forda (omówionego na kursie) plus pipeline, który u nas występuje naprawdę; cztery najczęstsze mają karty głębokie. Dla każdego mówi: co to jest, czy dotyczy floty i po czym go rozpoznać w repo.
 
-Źródła: kurs DevSteer „Architekt Przyszłości” lekcje 15–19 (transkrypty 29/29 + każda **unikalna** klatka filmów obejrzana: 693 z 1999; pozostałe 1306 to duplikaty percepcyjne z nagrań ekranu dem, oznaczone `skip` z klatką źródłową; rejestr `~/Dane/devsteer-slajdy-v2/ledger.json`, `report` = KOMPLET, `--strict` = 1 przez te skipy), notatki 29/32/35–39 i analiza `98-M5` w `~/Obsidian/MAIN/Knowledge/DevSteer - Architekt Przyszłości/`; Microsoft Azure Architecture Center, martinfowler.com, microservices.io, Richards „Software Architecture Patterns”. Parafraza; `[NIEPEWNE]` = brak otwartego źródła. Atrybuty: `atrybuty-jakosci.md`. Decyzję o podziale na usługi podejmuje `07 › Monolit modularny vs usługi`, granice modułów `01 › Dekompozycja wewnątrz monolitu`. Ten plik ich nie dubluje.
+Źródła: kurs DevSteer „Architekt Przyszłości” lekcje 15–19 (transkrypty 29/29 + każda **unikalna** klatka filmów obejrzana: 693 z 1999; pozostałe 1306 to duplikaty percepcyjne z nagrań ekranu dem, oznaczone `skip` z klatką źródłową; rejestr `~/data/devsteer-slajdy-v2/ledger.json`, `report` = KOMPLET, `--strict` = 1 przez te skipy), notatki 29/32/35–39 i analiza `98-M5` w `~/Obsidian/MAIN/Knowledge/DevSteer - Architekt Przyszłości/`; Microsoft Azure Architecture Center, martinfowler.com, microservices.io, Richards „Software Architecture Patterns”. Parafraza; `[NIEPEWNE]` = brak otwartego źródła. Atrybuty: `atrybuty-jakosci.md`. Decyzję o podziale na usługi podejmuje `07 › Monolit modularny vs usługi`, granice modułów `01 › Dekompozycja wewnątrz monolitu`. Ten plik ich nie dubluje.
 
 ## Karty głębokie (czytaj przed decyzją)
 | Styl | Karta | Status u nas |
@@ -44,7 +44,7 @@ Kierunek ocen z **Architecture Styles Worksheet** (Richards/Ford), pokazanego i 
 | service-oriented | tech. | $$$$ | − | − | − | − | ~ | ~ | − | ~ | − | + | + | **NIE** |
 | event-driven | tech./hybr. | $$$ | − | ~ | − | ~ | + | ~ | + | + | + | ? | ? | **KOMPONENT** |
 | space-based | tech. | $$$$ | − | ~ | − | ~ | + | + | + | ~ | ~ | ? | ? | **NIE** |
-| pipeline (nasza ocena) | tech. | $ | + | ~ | + | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | **W UŻYCIU**: n8n, wsady, video-pipeline |
+| pipeline (nasza ocena) | tech. | $ | + | ~ | + | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | **W UŻYCIU**: n8n, wsady, media-pipeline |
 
 **Jak czytać (lekcja 19 + nasza skala):**
 1. Kierunek, nie wynik: ocena mówi, gdzie styl **zwykle** jest mocny, a gdzie kosztowny. Przy każdej komórce pytaj „przy jakiej implementacji?”. Pięć gwiazdek odporności mikroserwisów zakłada timeouty, circuit breakery, bulkheady i fallbacki; łańcuch A→B→C→D jest mniej odporny niż monolit.

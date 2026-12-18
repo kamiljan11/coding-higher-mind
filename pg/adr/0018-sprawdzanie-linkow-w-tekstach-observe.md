@@ -22,7 +22,7 @@ Data: 2026-11-28 | Status: przyjete (zlecenie uzytkownika „Higher Mind - zlece
 komunikat z linkami do AI; w logu tylko liczby), budzet 6 s z `pg/outgoing-text.json` › `link_check` (wylacznik
 `enabled`), tylko pliki z listy i tylko gdy tekst ma link. Koszt zmierzony na artykule z 6 linkami: 1,19 s zimny cache,
 0,09 s cieply. Nic niezweryfikowane (offline) albo blad narzedzia = `skipped`, nigdy werdykt. (b) OTWARTE:
-`~/Dane/video-pipeline/publish_post.py`: odrzucenie artykulu z martwym linkiem w `sources` (pole `verdict` w `--json`) —
+`~/data/media-pipeline/publish_post.py`: odrzucenie artykulu z martwym linkiem w `sources` (pole `verdict` w `--json`) —
 inne repo, zmiana w jego galezi.
 
 **Poprawki po recenzji r6 (2026-11-28):** (1) sprawdzane i probowane po kolei sa WSZYSTKIE adresy nazwy (martwe IPv6 albo

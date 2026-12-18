@@ -1114,7 +1114,7 @@ try {
     named.length === 2 && named.some((n) => n.includes('api.frankfurter.app')) && named.some((n) => n.includes('api.z.com')), JSON.stringify(named));
   const reformat = AS.archObserveSignals({ 'vercel.json': { added: ['{"path":"/a","schedule":"1"}'], removed: ['{"schedule":"1","path":"/a"}'] } });
   check('arch-observe: przeformatowany istniejacy cron w vercel.json => brak sygnalu', reformat.length === 0, JSON.stringify(reformat));
-  check('arch-signals: ADR z trescia rozpoznany; pusty ADR i nie-ADR => nie', AS.hasAdr({ 'docs/adr/0003-kolejka.md': { added: adrBody, isNew: true } }) &&
+  check('arch-signals: ADR z trescia rozpoznany; pusty ADR i nie-ADR => nie', AS.hasAdr({ 'docs/adr/0003-QUEUE.md': { added: adrBody, isNew: true } }) &&
     !AS.hasAdr({ 'docs/adr/0004-x.md': { added: [''], isNew: true } }) && !AS.hasAdr({ 'docs/README.md': { added: adrBody, isNew: false } }));
   const bump = AS.archSignals(pud('diff --git a/package.json b/package.json\n+++ b/package.json\n-    "zod": "^4.0.1",\n+    "zod": "^4.0.2",\n' +
     'diff --git a/requirements.txt b/requirements.txt\n+++ b/requirements.txt\n-requests==2.31\n+requests==2.32\n' + 'diff --git a/z.sql b/z.sql\n+++ b/z.sql\n+-- create table pozniej\n'));

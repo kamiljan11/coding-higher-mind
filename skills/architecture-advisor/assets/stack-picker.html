@@ -277,14 +277,14 @@ footer{font:12px/1.5 var(--f-mono);color:var(--muted);max-width:80ch}
         ["Zapier","Automatyzacje SaaS dla nietechnicznych.","Klient sam ma utrzymywać automatyzację."],
         ["Make","Wizualne scenariusze automatyzacji.","Jak Zapier, tańszy przy wielu krokach."]]}
     ]},
-    {name:"Dane", cats:[
+    {name:"data", cats:[
       {id:"db", name:"Database", hint:"gdzie śpią dane", ow:true, ask:"Gdzie leżą dane i jaki mają kształt?", f:["Supabase"], pg:"Nowa tabela = ADR; migracje dwuetapowe (<b>design.md B.4</b>).", opts:[
         ["PostgreSQL","Sama baza (self-host albo zarządzana, np. RDS).","Gdy potrzebujesz tylko bazy, bez platformy."],
         ["Neon","Serverless Postgres z gałęzią bazy na każdy PR.","Skalowanie do zera albo gdy Supabase Branching (płatny) nie pasuje — najpierw sprawdź Branching."],
         ["Supabase","Postgres + Auth + Storage + Edge Functions + Realtime.","Domyślnie."],
         ["PlanetScale","Zarządzana baza na Vitess, zmiany schematu przez gałęzie.","Duża skala zapisu, zespół MySQL."],
         ["MySQL","Klasyczna relacyjna baza.","WordPress albo system klienta na MySQL."],
-        ["MongoDB","Dokumentowa baza NoSQL.","Dane o bardzo zmiennym kształcie (zwykle wystarczy JSONB w Postgres)."],
+        ["MongoDB","Dokumentowa baza NoSQL.","data o bardzo zmiennym kształcie (zwykle wystarczy JSONB w Postgres)."],
         ["Firebase","Backend Google: Firestore z realtime i trybem offline.","Aplikacja mobilna z synchronizacją offline."],
         ["DynamoDB","Klucz-wartość AWS w dowolnej skali.","Znany z góry wzorzec dostępu, ogromna skala na AWS."],
         ["Convex","Reaktywny backend: baza + funkcje TS + zapytania na żywo.","Współdzielony stan na żywo (tablica, czat) bez pisania synchronizacji."],
@@ -292,7 +292,7 @@ footer{font:12px/1.5 var(--f-mono);color:var(--muted);max-width:80ch}
         ["Redis","Szybka pamięć klucz-wartość.","Cache, rate limit, kolejki, sesje (np. Upstash serverless)."],
         ["SQL Server","Relacyjna baza Microsoft.","System klienta na Microsoft."],
         ["Azure SQL","SQL Server jako usługa w Azure.","Klient w Azure."],
-        ["Cosmos DB","Globalnie rozproszona NoSQL w Azure.","Dane w wielu regionach świata u klienta w Azure."]]},
+        ["Cosmos DB","Globalnie rozproszona NoSQL w Azure.","data w wielu regionach świata u klienta w Azure."]]},
       {id:"orm", name:"ORM / Data Layer", hint:"jak pytasz bazę", ask:"Jak kod rozmawia z bazą i kto pilnuje uprawnień?", f:["supabase-js","Payload Local API"], pg:"Payload Local API domyślnie omija <b>access</b>.", opts:[
         ["Prisma","ORM ze schematem, migracjami i generowanym klientem.","Zespół woli podejście schema-first, dużo relacji."],
         ["Drizzle","Lekki ORM TS blisko SQL, działa na edge.","Typowane zapytania bez ciężkiego runtime."],
@@ -352,7 +352,7 @@ footer{font:12px/1.5 var(--f-mono);color:var(--muted);max-width:80ch}
         ["Plausible","Lekka analityka bez cookies, z EU, open source.","Strona klienta z prostszym RODO.","EU"],
         ["Fathom","Prywatna, płatna analityka bez cookies.","Jak Plausible, inny dostawca."],
         ["Simple Analytics","Prywatna analityka z EU.","Jak Plausible, inny dostawca.","EU"],
-        ["Umami","Open-source analityka bez cookies do self-hostu.","Dane analityczne na własnym serwerze."]]},
+        ["Umami","Open-source analityka bez cookies do self-hostu.","data analityczne na własnym serwerze."]]},
       {id:"ci", name:"CI / CD", hint:"wypuść to", ask:"Jak kod trafia na produkcję i co go zatrzymuje?", f:["GitHub Actions","Vercel Deploys"], pg:"<b>quality.yml</b> + ochrona main; czerwone = brak merge.", opts:[
         ["GitHub Actions","CI w GitHub.","Domyślnie."],
         ["Vercel Deploys","Deploy i preview na każdy push.","Domyślnie."],

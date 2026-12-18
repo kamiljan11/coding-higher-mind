@@ -1,0 +1,20 @@
+[Unit]
+Description=Second CI runner VM, parallel to ci-vm.service (same image, own state and SSH port), ~/.claude/tools/ci-vm/README.md
+After=network-online.target
+
+[Service]
+Environment=CI_VM_HOME=%h/vm/ci-runner-2
+Environment=CI_VM_DISK=%h/vm/ci-runner/disk.qcow2
+Environment=CI_VM_SSH_PORT=2223
+Environment=CI_VM_RESUME=0
+Environment=CI_VM_CPUS=10
+Environment=CI_VM_MEM=18G
+ExecStart=%h/.claude/tools/ci-vm/run-vm.sh
+Restart=always
+RestartSec=15
+TimeoutStopSec=90
+Nice=10
+MemoryMax=20G
+
+[Install]
+WantedBy=default.target

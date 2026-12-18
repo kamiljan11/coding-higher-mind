@@ -3,7 +3,7 @@
   "include": [
     "~/laptop-setup/voice-prompter/scripts/*.txt",
     "/mnt/user-data/outputs/**/*.{txt,md}",
-    "~/Dane/video-pipeline/**/out/blog/**/article.json",
+    "~/data/media-pipeline/**/out/blog/**/article.json",
     "~/Obsidian/MAIN/Job Drafts/**/*.md",
     "~/.config/Claude/side-session-notes/**/*{mail,Mail,reply,odpowiedz,szkic,draft,oferta,post}*.{md,txt}"
   ],

@@ -4,7 +4,7 @@ Data: 2026-12-05 | Status: przyjete (zlecenie uzytkownika 2026-12-05 przez orkie
 
 **Kontekst:** uzytkownik 2026-12-05: „musimy dac zasade sprzatania po sobie jak to jest bezpieczne bo zauwazylem ze zostawiamy po sobie
 czesto jakies smieci, procesy, itp”. PG nie mial ani reguly, ani pomiaru: `Definition of Done` konczyla sie na raporcie.
-Przypadki podane przez orkiestratora (nie mierzone w tej sesji): `~/Dane/_to_delete` 33 GB starych renderow i dysk 100 %
+Przypadki podane przez orkiestratora (nie mierzone w tej sesji): `~/data/_to_delete` 33 GB starych renderow i dysk 100 %
 (render zablokowany 2026-12-04), `~/.cache` 29 GB, osierocone `npm test` i zombie `ffmpeg` po pauzie VIDEO 2026-12-01, kosz 8,3 GB,
 worktree po zakonczonych sesjach. Zmierzone w tej sesji (laptop, 2026-12-05 04:20 UTC): 1239 katalogow `~/.cache/pg-review-*`
 (443 MB lacznie), kosz 4,3 GB, dysk `/` 81 %, 0 osieroconych `node`/`npm`/`ffmpeg` w chwili pomiaru.
@@ -23,7 +23,7 @@ worktree po zakonczonych sesjach. Zmierzone w tej sesji (laptop, 2026-12-05 04:2
 **Odrzucone:** automatyczne sprzatanie w hooku (SessionEnd kasujacy scratchpad i zabijajacy procesy) — bledne przypisanie
 = utrata cudzej pracy albo serwera, ktory uzytkownik swiadomie zostawil; nieodwracalne bez czlowieka. Rejestr „co utworzylem”
 prowadzony przez agenta — kosztuje tokeny w kazdej sesji i jest tak dobry jak pamiec agenta po kompakcji. Skaner calego
-dysku (`~/.cache`, `~/Dane`, kosz) w hooku — to nie sa pozostalosci jednej sesji; jednorazowy przeglad dysku to osobne zadanie.
+dysku (`~/.cache`, `~/data`, kosz) w hooku — to nie sa pozostalosci jednej sesji; jednorazowy przeglad dysku to osobne zadanie.
 
 **Kryterium przegladu 2026-12-22:** liczba wpisow `leftovers-observe` `would_block` w `gates.jsonl` i ile z nich dotyczylo
 realnej pozostalosci (proba 10 wpisow); falszywe > 50 % = zawezic albo wylaczyc sygnal dla modelu (zostaje log). Czy po

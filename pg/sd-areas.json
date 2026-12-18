@@ -4,7 +4,7 @@
   "source": "audyt pokrycia kursu system design (sd-course-coverage 2026-10-06): 35 modulow ze zrzutow + 2 z odsylaczy",
   "groups": [
     { "id": "stan-topologia", "name": "Stan i topologia", "security": false },
-    { "id": "dane-magazyny", "name": "Dane i magazyny", "security": false },
+    { "id": "dane-magazyny", "name": "data i magazyny", "security": false },
     { "id": "id-numeracja", "name": "ID i numeracja", "security": false },
     { "id": "pliki-cdn", "name": "Pliki i CDN", "security": true },
     { "id": "spojnosc", "name": "Spojnosc per przeplyw", "security": false },
