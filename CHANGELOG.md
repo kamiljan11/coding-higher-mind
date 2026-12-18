@@ -5,6 +5,32 @@ into these releases.
 
 ## [Unreleased]
 
+## [1.12.0] — 2026-12-18
+
+Eleven days of private work: model and thinking-effort choice moves from prose into one table that is measured, review
+scars reach the register by a tool instead of by memory, and the exporter that builds this repository now fails closed
+after a leak was caught in review.
+
+- **Model + effort routing from one table** (ADR-0027, observe). `pg/model-routes.json` maps a task class to a model
+  and an effort level; the loader refuses haiku. `bin/pg-route.js "<task>"` prints the route, `--mine` reads subagent
+  calls from transcripts (descriptions only, prompts never copied), `--eval` reports compliance, haiku calls, calls
+  without effort and fix-round rate per route, and suggests changes without editing the table. Prompt-guard line 7C now
+  asks for an explicit model and effort on every subagent call. Baseline before the change (7 days): 4798 subagent
+  calls, effort set in 5, 49 on haiku, 0 % on the table. No hook can switch the model, so the lever is the explicit
+  model and effort per call.
+- **Scars by mechanism** (ADR-0028, observe). `bin/pg-scars.js` lists review rule ids fixed as blocker or major in two
+  or more review runs and missing from `pg/cases.md`, plus lessons without a link to a case, gate or rule. Its first run
+  found 19 recurring rule ids; they are now 13 register rows. Register rows carry synonyms, `pg-cases.js --synonyms`
+  prints the map and `pg-aggregate` renames a finder's synonym to the canonical id before dedupe, so agreement and scar
+  counts add up. Every reviewer rubric asks for the canonical id.
+- **files_read trace check** (`bin/pg-readcheck.js`, observe). A reviewer's `files_read` entry with no trace in that
+  reviewer's own transcript is reported by `pg-aggregate`; it is a signal, never a verdict.
+- **Safer export (incident).** A public PR built by the exporter carried private disk paths and a private project
+  name; review caught it before merge, the PR was closed and its branch deleted. The denylist knew only names of
+  people and firms. Now the exporter substitutes the owner's paths and project names in every spelling it knows, a
+  separate project denylist stops the export when any spelling is left (fail-closed), and the live orchestrator lessons
+  file stays private (this repository keeps a reviewed copy). A follow-up fix keeps the substitution to paths only, so
+  an ordinary word in a data file is no longer rewritten. Scar `EXPORT-DENYLIST-BLIND-TO-PROJECTS` in the register.
 - **Orchestrator: method review and process improvement** (`pg/orchestrator/README.md` › Method review). When one stage
   fails twice the orchestrator stops the retries and asks why that class of failure reaches the expensive stage at all:
   a cheap check before it, the measuring instrument tested on known-good references, the environment compared with the
@@ -13,6 +39,9 @@ into these releases.
   checks moved before the GPU render, a fix that only changed the measure counted as loosening, a mixing primitive that
   started every volume dip up to 93 ms late, unreported runs killed by a memory watchdog). The context-sufficiency gate
   (ADR-0025, observe) is in the same export.
+- **Not in this export:** the private resource broker (a root-only swap helper, sudoers rules with literal arguments
+  only because a glob rule still asked for a password, a time-boxed way for a long-waiting job to borrow the last CI
+  runner). Its files name private folders; it stays out until they are generalised.
 
 ## [1.11.0] — 2026-12-07
 
