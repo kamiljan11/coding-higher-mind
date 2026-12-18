@@ -113,6 +113,19 @@ function stats(rows, golden) {
   };
 }
 
+// Synonyms (ADR-0028): a row lists other ids of the same pattern as `syn: A, B` in any cell. Finders invented ids
+// for one pattern (NEW-LOGIC-NO-TEST had 5 names), so scars never added up. -> { "<synonym>": "<canonical rule_id>" }
+const SYN_RX = /\bsyn:\s*([A-Z0-9][A-Z0-9-]*(?:\s*,\s*[A-Z0-9][A-Z0-9-]*)*)/;
+function synonymMap(rows) {
+  const map = Object.create(null);   // a finder's rule_id "constructor" must not hit Object.prototype
+  for (const r of rows) {
+    const m = Object.values(r.cols).join(' ').match(SYN_RX);
+    if (!m) continue;
+    for (const id of m[1].split(',').map((x) => x.trim()).filter(Boolean)) if (id !== r.rule_id) map[id] = r.rule_id;
+  }
+  return map;
+}
+
 function render(r) {
   const c = r.cols;
   const pattern = c.Wzorzec || c.Pattern || Object.values(c)[1] || '';
@@ -129,6 +142,7 @@ function main(argv) {
   const { rows, headerless } = parse(text);
   if (!rows.length) { console.error(`pg-cases: 0 wierszy tabel w ${file} — parser albo plik zmienil format`); return 2; }
   const json = argv.includes('--json');
+  if (argv.includes('--synonyms')) { process.stdout.write(JSON.stringify(synonymMap(rows), null, 2) + '\n'); return 0; }
   if (argv.includes('--lint')) {
     const { errors, warnings } = lint(rows, headerless);
     if (json) process.stdout.write(JSON.stringify({ errors, warnings }, null, 2) + '\n');
@@ -148,7 +162,7 @@ function main(argv) {
     return 0;
   }
   const dept = arg('--dept');
-  if (!dept) { console.error('uzycie: pg-cases.js --dept <dzial>[,<dzial>] [--count] | --lint | --stats [--json] [--file <cases.md>]'); return 2; }
+  if (!dept) { console.error('uzycie: pg-cases.js --dept <dzial>[,<dzial>] [--count] | --lint | --stats | --synonyms [--json] [--file <cases.md>]'); return 2; }
   const want = dept.split(',');
   const bad = want.filter((d) => !DEPTS.includes(d) && d !== 'misc');
   if (bad.length) { console.error(`pg-cases: nieznany dzial ${bad.join(',')} (lista: ${DEPTS.join(', ')}, misc)`); return 2; }
@@ -159,6 +173,6 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { parse, lint, stats, sectionDepts, cells, DEPTS, STATUSES };
+module.exports = { parse, lint, stats, sectionDepts, cells, synonymMap, DEPTS, STATUSES };
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));

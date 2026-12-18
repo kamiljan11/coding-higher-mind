@@ -1,0 +1,166 @@
+{
+  "_doc": "Model + effort per task class for EVERY Claude instance (orchestrator, sessions, subagents, scheduled runs). Data, not code: bin/pg-route.js reads it, prompt-guard injects one line about it, pg-route.js --eval suggests changes from measured outcomes (observe, ADR-0027). uzytkownik 2026-12-18: models and thinking levels mixed as work goes, never haiku; a session does not switch itself to a cheaper model, the orchestrator sets the models of sessions it starts. Edit a row here, never a copy elsewhere.",
+  "version": 1,
+  "models_allowed": [
+    "sonnet",
+    "opus"
+  ],
+  "efforts_allowed": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+  ],
+  "default_class": "generation",
+  "classes": {
+    "lookup": {
+      "model": "sonnet",
+      "effort": "low",
+      "what": "find a file/symbol, read, status, count, list, one-line edit, scaffolding",
+      "match": [
+        "znajdz",
+        "find",
+        "lookup",
+        "odczyt*",
+        "read",
+        "status",
+        "policz",
+        "count",
+        "list*",
+        "where is",
+        "gdzie jest",
+        "sprawdz czy",
+        "scaffold*"
+      ]
+    },
+    "generation": {
+      "model": "sonnet",
+      "effort": "medium",
+      "what": "write code or text to a clear spec, tests, copy, docs, SQL, routine fixes",
+      "match": [
+        "napisz",
+        "write",
+        "implement*",
+        "dodaj",
+        "add",
+        "test*",
+        "copy",
+        "docs",
+        "sql",
+        "migrat*",
+        "fix",
+        "popraw*",
+        "refactor*"
+      ]
+    },
+    "review": {
+      "model": "sonnet",
+      "effort": "medium",
+      "what": "review against a rubric (pg-review code/ops/ux/product finders), checks with commands",
+      "match": [
+        "review*",
+        "recenz*",
+        "rubryk*",
+        "finder*",
+        "audyt*",
+        "audit*",
+        "lint*"
+      ]
+    },
+    "research": {
+      "model": "sonnet",
+      "effort": "high",
+      "what": "research with sources, docs lookups, comparisons",
+      "match": [
+        "research*",
+        "zbadaj",
+        "porownaj",
+        "compare",
+        "zrodl*",
+        "source*"
+      ]
+    },
+    "hard": {
+      "model": "opus",
+      "effort": "high",
+      "what": "architecture, debugging without repro, multi-step planning, synthesis of conflicting sources",
+      "match": [
+        "architekt*",
+        "architecture",
+        "debug*",
+        "root cause",
+        "przyczyn*",
+        "planning",
+        "design",
+        "projekt systemu",
+        "sprzeczn*",
+        "conflicting"
+      ]
+    },
+    "security": {
+      "model": "opus",
+      "effort": "high",
+      "what": "security / T3 review, adversarial verification, auth, RLS, payments, sudo/root",
+      "match": [
+        "security",
+        "bezpiecz*",
+        "rls",
+        "auth",
+        "authentication",
+        "authorization",
+        "platnos*",
+        "payment*",
+        "sudo",
+        "verifier",
+        "weryfikator*",
+        "t3",
+        "adversarial",
+        "autoryz*",
+        "uwierzytelni*",
+        "haslo",
+        "hasla"
+      ]
+    },
+    "orchestration": {
+      "model": "opus",
+      "effort": "medium",
+      "what": "orchestrator ticks: read reports, decide next step, route work (heavy thinking only on a real decision)",
+      "match": [
+        "orkiestr*",
+        "orchestr*",
+        "tick",
+        "dispatch*"
+      ]
+    }
+  },
+  "agent_classes": {
+    "security-reviewer": "security",
+    "verifier": "security",
+    "catfish": "hard",
+    "code-reviewer": "review",
+    "ops-reviewer": "review",
+    "ux-reviewer": "review",
+    "product-reviewer": "review",
+    "data-reviewer": "review",
+    "qa-reviewer": "review",
+    "Explore": "lookup",
+    "web-fetch": "lookup",
+    "landscape-reader": "lookup",
+    "statusline-setup": "lookup",
+    "claude-code-guide": "research",
+    "Plan": "hard"
+  },
+  "precedence": [
+    "security",
+    "hard",
+    "research",
+    "review",
+    "generation",
+    "lookup",
+    "orchestration"
+  ],
+  "escalate": "When unsure between two classes take the higher one (a cheap mistake = too strong a model). A failed first pass of a route counts against it in --eval.",
+  "session_rules": "Orchestrator: set_session_model/set_session_effort for sessions it started: same or cheaper without asking, higher only with uzytkownik's OK; its own session only on uzytkownik's request. Scheduled runs: claude -p --model <m> (and effort flag when the CLI has one) from this table.",
+  "_match_doc": "match: a word must equal a whole word of the task (case ignored); a trailing * matches words that start with it; a phrase with a space matches as a phrase on word boundaries"
+}

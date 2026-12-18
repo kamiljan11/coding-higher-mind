@@ -224,8 +224,40 @@ function renderMarkdown(result) {
     lines.push('', '## Pokrycie czytania (observe — nie zmienia werdyktu)');
     for (const g of result.read_gaps) lines.push(`- ${g.role}: ${g.error ? `blad sprawdzenia: ${g.error}` : g.missing_field ? 'brak pola files_read' : `nie przeczytal: ${g.unread.slice(0, 10).join(', ')}${g.unread.length > 10 ? ` (+${g.unread.length - 10})` : ''}`}`);
   }
+  const rn = result.rule_ids_renamed || {};
+  if ((rn.renamed || []).length || rn.error) lines.push('', `## rule_id ujednolicone wg pg/cases.md (syn:)`, rn.error ? `- blad: ${rn.error}` : `- ${[...new Set(rn.renamed)].join(', ')}`);
+  const rc = (result.read_claims || []).filter((c) => c.error || c.claimed_not_seen.length);
+  if (rc.length) {
+    lines.push('', '## files_read bez sladu odczytu w transkrypcie (observe — nie zmienia werdyktu)');
+    for (const c of rc) lines.push(`- ${c.role}: ${c.error ? `blad sprawdzenia: ${c.error}` : c.claimed_not_seen.slice(0, 10).join(', ')}`);
+  }
   if (result.questions.length) { lines.push('', '## Pytania do czlowieka'); for (const q of result.questions) lines.push(`- ${q}`); }
   return lines.join('\n') + '\n';
+}
+
+// files_read vs what the finder's transcript actually opened (ADR-0028, observe; bin/pg-readcheck.js owns the rule).
+function readClaims(dir) {
+  try { return require(path.join(__dirname, 'pg-readcheck.js')).check(dir); } catch (e) { return [{ role: '*', claimed_not_seen: [], error: String(e && e.message).slice(0, 160) }]; }
+}
+
+// Synonym rule_ids -> the canonical id from pg/cases.md (`syn:` in its row; ADR-0028): one pattern, one id, so
+// agreement between roles and the scar counts add up. The finder's own id stays in rule_id_raw. Observe-safe: an
+// unreadable cases.md renames nothing and is reported, it never changes the verdict.
+function canonicalRuleIds(findings, casesPath) {
+  try {
+    const { parse, synonymMap } = require(path.join(__dirname, 'pg-cases.js'));
+    const map = synonymMap(parse(fs.readFileSync(casesPath || path.join(__dirname, '..', 'pg', 'cases.md'), 'utf8')).rows);
+    const renamed = [];
+    for (const f of findings) {
+      if (!map[f.rule_id]) continue;
+      renamed.push(`${f.rule_id} -> ${map[f.rule_id]}`);
+      f.rule_id_raw = f.rule_id;
+      f.rule_id = map[f.rule_id];
+    }
+    return { renamed };
+  } catch (e) {
+    return { renamed: [], error: String(e && e.message).slice(0, 160) };
+  }
 }
 
 // opts: { requiredRoles: ['code','ops'], final: bool }
@@ -251,6 +283,7 @@ function aggregate(dir, verdictsPath, opts) {
   }
   const missingRoles = (o.requiredRoles || []).filter((r) => !roles.includes(r));
   if (missingRoles.length) incomplete.push(`brak wymaganych rol: ${missingRoles.join(', ')}`);
+  const renamed = canonicalRuleIds(all, o.casesPath);
   const groups = dedupe(all);
   if (verdictsPath && fs.existsSync(verdictsPath)) {
     const v = readJson(verdictsPath);
@@ -267,6 +300,8 @@ function aggregate(dir, verdictsPath, opts) {
     stats: { total: all.length + rejected.length, rejected: rejected.length, groups: groups.length, blocker: count('blocker'), must_fix: count('must_fix'), note: count('note'), dropped: count('dropped'), confirmed: groups.filter((g) => g.confirmed).length },
     needs_verification: needsVerification,
     read_gaps: readGaps(dir, roleFiles),
+    read_claims: readClaims(dir),
+    rule_ids_renamed: renamed,
     verdict,
     generated_at: new Date().toISOString(),
   };

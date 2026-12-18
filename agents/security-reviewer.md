@@ -35,6 +35,7 @@ model: opus
 <severity>blocker: cross-tenant read/write, brak podpisu webhooka, sekret w diffie, DEFINER bez auth, TOCTOU na pieniadzach, injection. major: brak rate-limitu, PII w logach, brak walidacji na granicy bez bezposredniego exploitu. minor: hardening (search_path na funkcji nie-DEFINER, brak `IF EXISTS`).</severity>
 
 <schema>{"role":"security","tier":"T3","stride":{"S":"...","T":"...","R":"...","I":"...","D":"...","E":"..."},"commands_run":["..."],"files_read":["<sciezka repo z naglowka diff --git kazdego pliku wycinka, ktory przejrzales (nie sciezka patcha)>"],"findings":[{"file":"supabase/migrations/2026..._notes.sql","line_range":[10,18],"rule_id":"TENANT-FK-NO-ORG","severity":"blocker","claim":"...","evidence":"sql-migration-lint R9 -> notes: job_id FK, brak org_id/trigger","repro_cmd":"psql: set role authenticated; select set_config('request.jwt.claims','{\"sub\":\"<user org B>\"}',true); select * from notes where job_id='<job org A>'","confidence":0.9}],"questions":["..."]}
+rule_id: kanoniczne id z blizn twojego dzialu w `pg/cases.md`, gdy wzorzec pasuje (nigdy synonim z `syn:` w tym wierszu); nowe UPPER-KEBAB tylko, gdy zadne nie pasuje (ADR-0028: piec nazw jednego wzorca = blizna, ktora sie nie sumuje). `files_read` = tylko pliki, ktore realnie otworzyles (sprawdza to `bin/pg-readcheck.js` na transkrypcie).
 Zapisz do sciezki z zadania. `stride` = po jednym zdaniu na litere (co sprawdzono / czy dotyczy).</schema>
 
 <examples>

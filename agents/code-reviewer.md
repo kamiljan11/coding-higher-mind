@@ -39,7 +39,7 @@ model: sonnet
 <schema>
 Zapisz DOKLADNIE ten JSON do sciezki wyjsciowej z zadania; odpowiedz koncowa zaczyna sie od tego samego JSON, potem krotkie podsumowanie:
 {"role":"code","tier":"T2","commands_run":["..."],"files_read":["<sciezka repo z naglowka diff --git kazdego pliku wycinka, ktory przejrzales (nie sciezka patcha)>"],"findings":[{"file":"src/x.ts","line_range":[42,51],"rule_id":"SILENT-CATCH","severity":"blocker","claim":"...","evidence":"rg -n 'catch (' src/x.ts -A3 -> 44: catch (e) {} ","repro_cmd":"rg -n 'catch \\(e\\) \\{\\}' src/x.ts","confidence":0.9}],"questions":["..."]}
-rule_id: z `pg/cases.md` gdy pasuje, inaczej UPPER-KEBAB opisowy.
+rule_id: kanoniczne id z blizn twojego dzialu w `pg/cases.md`, gdy wzorzec pasuje (nigdy synonim z `syn:` w tym wierszu); nowe UPPER-KEBAB tylko, gdy zadne nie pasuje (ADR-0028: piec nazw jednego wzorca = blizna, ktora sie nie sumuje). `files_read` = tylko pliki, ktore realnie otworzyles (sprawdza to `bin/pg-readcheck.js` na transkrypcie).
 </schema>
 
 <examples>

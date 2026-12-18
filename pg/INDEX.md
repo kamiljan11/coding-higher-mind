@@ -126,6 +126,9 @@ Regul, progow i liczb tu nie ma (parafraza dryfuje) — przed decyzja otworz pli
 | `pg/adr/0023-lokalnie-gdzie-sie-da-koszty-observe.md` | ADR-0023: Lokalnie, gdzie sie da — koszty produkcyjne (observe) |
 | `pg/adr/0024-sprzatanie-po-sobie-observe.md` | ADR-0024: Sprzatanie po sobie — co sesja zostawia (observe) |
 | `pg/adr/0025-bramka-kontekstu-observe.md` | ADR-0025: Bramka wystarczalnosci kontekstu — sygnal przy pytaniu o decyzje, liczbe albo stan (observe) |
+| `pg/adr/0026-broker-zasobow-ram-ci-swap.md` | ADR-0026: Broker zasobow laptopa — dzierzawy RAM, drain CI miedzy jobami, swap tylko przez mas-swap |
+| `pg/adr/0027-routing-modeli-i-effort-observe.md` | ADR-0027: Model and effort routing for every Claude instance, from one table (observe) |
+| `pg/adr/0028-blizny-mechanizm-observe.md` | ADR-0028: Scars reach the register by a mechanism, not by memory (observe) |
 
 ## pg/orchestrator/
 

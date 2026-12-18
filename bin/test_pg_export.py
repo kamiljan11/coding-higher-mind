@@ -74,6 +74,9 @@ check("scan: kazde trafienie w linii osobno", len(exp.scan("uzytkownik i shop-ap
 _cl = exp.substitute("replay " + "client-app 31, repo sten" + "erg-prototyp")[0]
 check("substytucja: klient client-app i jego repo", "tenerg" not in _cl.lower() and "client-prototype" in _cl, _cl)
 check("denylista: klient client-app", bool(exp.scan("sten" + "erg", "f")))
+# 2026-12-18: Polish inflections and identifiers passed the \b substitution and turned the export check red
+_infl = exp.substitute("CI Sten" + "erga stało; Sten" + "ergowi; supabase_x_sten" + "erg-gates-1")[0]
+check("substytucja: odmiany i identyfikatory klienta", "tenerg" not in _infl.lower(), _infl)
 
 with tempfile.TemporaryDirectory() as d:
     u16 = os.path.join(d, "a.csv")

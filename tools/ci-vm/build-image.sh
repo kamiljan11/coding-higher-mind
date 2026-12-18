@@ -18,7 +18,10 @@ KEYRING=/usr/share/keyrings/ubuntu-cloudimage-keyring.gpg
 mkdir -p "$STATE/dl" "$STATE/build"
 cd "$STATE"
 
-if pgrep -x qemu-system-x86 >/dev/null; then echo "build-image: a VM is running; systemctl --user stop ci-vm.service first"; exit 2; fi
+for unit in ci-vm.service ci-vm-2.service; do  # a unit idle between jobs has no qemu: check the units too
+  if systemctl --user is-active --quiet "$unit"; then echo "build-image: $unit is running; systemctl --user stop ci-vm.service ci-vm-2.service first"; exit 2; fi
+done
+if pgrep -x qemu-system-x86 >/dev/null; then echo "build-image: a VM is running; systemctl --user stop ci-vm.service ci-vm-2.service first"; exit 2; fi
 
 echo "build-image: 1/4 Ubuntu cloud image"
 curl -fsSL --connect-timeout 20 --max-time 120 -o dl/SHA256SUMS "$IMG_URL/SHA256SUMS"

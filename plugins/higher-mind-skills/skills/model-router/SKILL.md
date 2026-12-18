@@ -5,6 +5,11 @@ description: "Intelligently routes tasks to the right Claude model (Opus, Sonnet
 
 # Model Router
 
+> **Source of truth since 2026-12-18 (ADR-0027):** the table `~/.claude/pg/model-routes.json` and
+> `node ~/.claude/bin/pg-route.js "<task>"` -> class, model, effort. uzytkownik 18.12: **never haiku**; give `model` AND
+> `effort` on every Agent call; the orchestrator sets model/effort of sessions it starts. Measure with
+> `pg-route.js --eval`. The model names and the haiku advice below are older (4.6 era) and lose to the table.
+
 The goal is simple: use the most capable model the task actually requires — no more, no less. Opus on a simple formatting job is wasteful; Haiku on deep strategic analysis produces mediocre results. Getting this right lets you run more tasks within the same limits and ensures quality where it matters.
 
 ---
