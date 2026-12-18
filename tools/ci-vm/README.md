@@ -36,6 +36,7 @@ A PR job runs code from the PR and its dependencies, so treat it as hostile (com
 | `guest/` | `ci-jit.sh` + `ci-jit.service` (one job, then power off; no job in 10 min = power off), `user-data.tmpl`, `network-config`. |
 | `repos.conf` | Repositories allowed to use the VM. |
 | `ci-vm.service` | systemd user unit (copy to `~/.config/systemd/user/`). |
+| `ci-vm-2.service` | Optional second parallel VM (Operate › Throughput); copy to `~/.config/systemd/user/` like the first. |
 
 ## Install on a laptop (or rebuild)
 1. `passt` (Ubuntu package; its AppArmor profile allows the user namespace) and `qemu-system-x86`, `xorriso`: `sudo apt install passt qemu-system-x86 qemu-utils xorriso ubuntu-cloudimage-keyring`.
@@ -57,8 +58,9 @@ A PR job runs code from the PR and its dependencies, so treat it as hostile (com
 ## Operate
 - State: `systemctl --user status ci-vm.service`, `journalctl --user -u ci-vm.service` (`gen_jit:`, `ci-vm:`, `resume:` lines), guest console `$CI_VM_HOME/console.log`.
 - Maintenance: `systemctl --user stop ci-vm.service`; `run-vm.sh maintenance &`; SSH (`ssh -i $CI_VM_HOME/id_ci -p 2222 -o UserKnownHostsFile=$CI_VM_HOME/known_hosts ci@127.0.0.1`), change, `sync`, `sudo systemctl poweroff`; WAIT for qemu to exit (`pgrep -x qemu-system-x86` empty) - killing qemu early loses the writes and can leave Docker state half-written in the image; `systemctl --user start ci-vm.service`.
+- RAM for heavy laptop jobs (res-broker, `../res-broker/README.md`, ADR-0026): a heavy job may **drain** a runner. `run-vm.sh` checks `drained()` at the top of its loop, before it asks for the next job: the job that runs is never stopped, the runner just takes no new job until the lease ends (`journalctl` lines `drained by res-broker` / `drain ended`). Never the last active runner, never more than 4 h ahead, except a `last` drain (file `<expiry> <owner> last`, at most 1 h ahead, for a long-waiting job of prio >= 50; ADR-0026 "2026-12-18 (evening)"). Test: `bash test_drain.sh`.
 - Laptop off or asleep: jobs wait in GitHub's queue (24 h), then GitHub cancels them; `resume_jobs.py` re-runs them when the laptop is back.
-- Throughput: one VM at a time, jobs one after another (fixed Supabase/compose ports never clash). Two parallel VMs = second state folder + second SSH port (`CI_VM_HOME`, `CI_VM_SSH_PORT`) + second unit.
+- Throughput: each VM runs one job at a time (fixed Supabase/compose ports never clash inside one guest). `ci-vm-2.service` runs a second VM in parallel (2026-12-15, ~2x PR throughput): own state folder `~/vm/ci-runner-2` (`CI_VM_HOME`) and SSH port 2223 (`CI_VM_SSH_PORT`), the SAME image read-only (`CI_VM_DISK`, every job boots with `-snapshot`), `CI_VM_RESUME=0` (only the first instance re-runs lost jobs), 10 CPUs / 18G (unit `MemoryMax=20G`; with the first VM at 28G that leaves room for other sessions, swap was full on 2026-12-15). Each instance stops only its own qemu (`stop_own_vm`, matched by its monitor socket path). Both units can take a runner for the same queued job; the spare VM gets the next job or powers off after 10 min idle (`guest/ci-jit.sh`). Maintenance: stop BOTH units first (`maintenance` refuses while any VM runs). Off: `systemctl --user disable --now ci-vm-2.service`.
 
 ## Incident: a project or the VM may be compromised
 Signs: unexpected `gen_jit`/`resume` lines, runners in repo settings you do not recognise, a job doing network calls it should not, `isolation-test.sh` FAIL.

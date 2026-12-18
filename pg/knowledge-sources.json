@@ -7,7 +7,7 @@
  "synthesis": {"expect": 32, "indexed_files": []},
  "arc42": {"expect": 776, "indexed_files": []},
  "devsteer-slides": {"expect": 190, "indexed_files": []},
- "skool-ccc": {"expect": 956, "indexed_files": [], "note": "tylko referencja: próba r2 dała 8/100 błędów istotnych i 32/100 drobnych błędów cytatu; bez wyzwalaczy poza grupą bezpieczeństwa (decyzja orkiestratora 2026-11-15)"},
+ "community-course": {"expect": 956, "indexed_files": [], "note": "tylko referencja: próba r2 dała 8/100 błędów istotnych i 32/100 drobnych błędów cytatu; bez wyzwalaczy poza grupą bezpieczeństwa (decyzja orkiestratora 2026-11-15)"},
  "_ignored": {
   "Knowledge/ChatGPT/Business/": "rozmowy o biznesie i sprzedaży, nie reguły budowy oprogramowania ani PG (P6.7, 2026-11-15)",
   "Knowledge/ChatGPT/Health/": "notatki prywatne o zdrowiu (P6.7, 2026-11-15)",

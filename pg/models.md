@@ -48,10 +48,11 @@ Wzorzec w PG: agregacja recenzji = `bin/pg-aggregate.js` (kod), finderzy = model
 | verifier | — | sonnet | **opus** |
 | product-reviewer (handover/PRD) | — | na zadanie | sonnet |
 ### Subagenci ad-hoc (Agent/Explore/general-purpose/Workflow) — wg TRUDNOSCI LOGIKI (uzytkownik 2026-10-10)
-Orkiestrator = Opus (sesja glowna, `"model": "opus"` w settings.json). Subagent bez `model:` w frontmatter dziedziczy Opus — dlatego przy KAZDYM wywolaniu podaj `model` jawnie:
+Orkiestrator = Opus (sesja glowna, `"model": "opus"` w settings.json). Subagent bez `model:` w frontmatter dziedziczy Opus — dlatego przy KAZDYM wywolaniu podaj `model` I `effort` jawnie. Wlasciciel reguly od 2026-12-18: tabela
+`pg/model-routes.json` + `node ~/.claude/bin/pg-route.js "<zadanie>"` (ADR-0027, nigdy haiku); ponizej skrot:
 | Zadanie subagenta | model |
 |---|---|
-| lookup: znajdz plik/symbol, odczyt, status, liczenie, jednolinijkowa edycja, scaffolding | haiku |
+| lookup: znajdz plik/symbol, odczyt, status, liczenie, jednolinijkowa edycja, scaffolding | sonnet, effort low |
 | generacja kodu/tekstu, recenzja wg rubryki, research z zrodlami, testy | sonnet |
 | trudne rozumowanie: architektura, debugging bez repro, security/T3, adversarial, synteza sprzecznych zrodel | opus |
 Watpliwosc -> poziom WYZEJ (tani blad = za drogi model; drogi blad = glupi model na trudnym zadaniu). NIE uzywaj `CLAUDE_CODE_SUBAGENT_MODEL` (wymusza jeden model na wszystkich). Zmiana `model:` agenta-recenzenta nadal = zdarzenie bramkowane (sekcja Dryf).

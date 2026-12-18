@@ -123,5 +123,15 @@ for (const [f, t] of consumers) {
   check(`agents/${f}: fallback przy exit != 0 / pustym wyniku`, /Exit != 0 albo pusty wynik|exit != 0 albo pusty wynik/.test(t) && t.includes('pg/cases.md'));
 }
 
+// ADR-0028: synonyms (`syn:` in a row) -> canonical id; the map has no prototype keys
+{
+  const { parse: p2, synonymMap: sm } = require(path.join(__dirname, 'pg-cases.js'));
+  const m = sm(p2('## CODE\n| rule_id | Wzorzec | Wystapien | Detekcja | Status |\n|---|---|---|---|---|\n| CANON-ID | x; syn: OTHER-ID, THIRD-ID | 1 | r | — |\n| PLAIN | no synonyms | 1 | r | G |\n').rows);
+  check('synonymMap: syn ids -> canonical', m['OTHER-ID'] === 'CANON-ID' && m['THIRD-ID'] === 'CANON-ID' && Object.keys(m).length === 2, JSON.stringify(m));
+  check('synonymMap: no prototype keys', m.constructor === undefined && m.toString === undefined);
+  const live = JSON.parse(require('child_process').execFileSync('node', [path.join(__dirname, 'pg-cases.js'), '--synonyms'], { encoding: 'utf8' }));
+  check('--synonyms on the live register maps the NEW-LOGIC family', live['NO-TEST-NEW-LOGIC'] === 'NEW-LOGIC-NO-TEST', JSON.stringify(live));
+}
+
 console.log(failures ? `\n${failures} FAIL` : '\nwszystkie OK');
 process.exit(failures ? 1 : 0);

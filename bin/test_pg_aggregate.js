@@ -263,5 +263,20 @@ try {
   fs.rmSync(ovDir, { recursive: true, force: true });
 }
 
+// ADR-0028: synonym rule_ids from pg/cases.md `syn:` are merged before dedupe (one pattern, one id, agreement adds up)
+{
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-agg-syn-'));
+  const cases = path.join(d, 'cases.md');
+  fs.writeFileSync(cases, '## CODE\n| rule_id | Wzorzec | Wystapien | Detekcja | Status |\n|---|---|---|---|---|\n| NEW-LOGIC-NO-TEST | x; syn: NO-TEST-NEW-LOGIC, UNTESTED-NEW-LOGIC | 1 | r | — |\n');
+  fs.writeFileSync(path.join(d, 'findings.code.json'), JSON.stringify({ findings: [finding({ rule_id: 'NO-TEST-NEW-LOGIC', severity: 'major' })] }));
+  fs.writeFileSync(path.join(d, 'findings.ops.json'), JSON.stringify({ findings: [finding({ rule_id: 'UNTESTED-NEW-LOGIC', severity: 'major' })] }));
+  const res = aggregate(d, null, { casesPath: cases });
+  check('synonyms: two ids of one pattern -> one group, agreement 2', res.findings.length === 1 && res.findings[0].rule_id === 'NEW-LOGIC-NO-TEST' && res.findings[0].roles.length === 2, JSON.stringify(res.findings.map((g) => [g.rule_id, g.roles])));
+  check('synonyms: original id kept in rule_id_raw', res.findings[0].rule_id_raw === 'NO-TEST-NEW-LOGIC' || res.findings[0].rule_id_raw === 'UNTESTED-NEW-LOGIC');
+  const bad = aggregate(d, null, { casesPath: path.join(d, 'missing.md') });
+  check('synonyms: unreadable cases.md renames nothing and is reported, no exception', bad.rule_ids_renamed.error && bad.findings.length === 2, JSON.stringify(bad.rule_ids_renamed));
+  fs.rmSync(d, { recursive: true, force: true });
+}
+
 console.log(failures ? `\n${failures} FAIL` : '\nwszystkie OK');
 process.exit(failures ? 1 : 0);

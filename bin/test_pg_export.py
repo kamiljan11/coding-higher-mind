@@ -74,6 +74,9 @@ check("scan: kazde trafienie w linii osobno", len(exp.scan("uzytkownik i shop-ap
 _cl = exp.substitute("replay " + "client-app 31, repo sten" + "erg-prototyp")[0]
 check("substytucja: klient client-app i jego repo", "tenerg" not in _cl.lower() and "client-prototype" in _cl, _cl)
 check("denylista: klient client-app", bool(exp.scan("sten" + "erg", "f")))
+# 2026-12-18: Polish inflections and identifiers passed the \b substitution and turned the export check red
+_infl = exp.substitute("CI Sten" + "erga stało; Sten" + "ergowi; supabase_x_sten" + "erg-gates-1")[0]
+check("substytucja: odmiany i identyfikatory klienta", "tenerg" not in _infl.lower(), _infl)
 
 with tempfile.TemporaryDirectory() as d:
     u16 = os.path.join(d, "a.csv")
@@ -111,6 +114,20 @@ with tempfile.TemporaryDirectory() as d:
 # 2026-10-05 (PR #20): diakrytyk omijal denyliste; pliki *.local.md i pieczec maszyny poza eksportem; wersja w README.
 check("fold: eid-provider -> eid-provider", exp.fold("eid-provider Þór") == "eid-provider Thor", exp.fold("eid-provider Þór"))
 check("scan: nazwa z diakrytykiem = DENY (fail-closed)", bool(exp.scan("eID " + "Au" + "ðkenni", "x.md")))
+# EXPORT-DENYLIST-BLIND-TO-PROJECTS (PR #47, 2026-12-18): disk paths and project names never reach the public copy
+_pr = exp.substitute("swap /mnt/ssd/swap, /mnt/ssd/renders/, voice-project, preflight FILM, vp-kurs-ingest2, sesja klona")[0]
+check("PR47: SSD paths and the private project name folded", not exp.DENY_PROJECTS.search(_pr) and "voice-project" in _pr, _pr)
+check("PR47: plain Polish words stay (kurs walutowy, klon)", exp.substitute("kurs walutowy, klon")[0] == "kurs walutowy, klon")
+# private fixtures are built from pieces (like "Sten" + "erg" above): the export rewrites literal names in this file too
+check("PR47: a new spelling the substitutions miss is still denied", bool(exp.DENY_PROJECTS.search("ssd" + "2tb-x Un" + "prompted")))
+_ops = exp.substitute("~/data/media-pipeline, vp-film-a, film-a, the client's assistant, owner-profile, QUEUE.md, NOTES-LOG, ops-notes.md")[0]
+check("PR47: ops names and the client's assistant folded", not exp.DENY_PROJECTS.search(_ops), _ops)
+_dn = "Da" + "ne"
+check("PR47: the data folder in code paths folded", all(_dn not in exp.substitute(w)[0] for w in ["${H}/" + _dn + "/x", 'f"{HOME}/' + _dn + '"', "path.join(HOME, '" + _dn + "', 'x')"]))
+_pub = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pg", "public")   # absent in the public copy
+check("PR47: the live lessons log is not exported (reviewed public copy in pg/public)", "pg/orchestrator/LESSONS.md" in exp.DIR_EXCLUDES and (not os.path.isdir(_pub) or os.path.exists(os.path.join(_pub, "pg", "orchestrator", "LESSONS.md"))))
+check("PR47: public domain and plain words pass", not exp.DENY_PROJECTS.search(exp.substitute("kamiljan.com, kolejka, montaz, auth/dane/x")[0]))
+check("PR47: the private res-broker ADR is excluded", "pg/adr/0026-broker-zasobow-ram-ci-swap.md" in exp.DIR_EXCLUDES)
 check("substytucja: wariant z „ð” podmieniony", "eid-provider" in exp.substitute("Au" + "ðkenni")[0])
 check("scan: niewidoczny znak w nazwie (zero-width, soft hyphen) = DENY", bool(exp.scan("R\u200b" + "apyd", "x")) and bool(exp.scan("rap\u00ad" + "yd", "x")))
 check("substytucja: rental-site w calosci, second-machine, import @" + "DEV" + "ICES.md", "rental-site-" not in exp.substitute("mountain" + "-car-rental")[0] and all(w not in exp.substitute("mountain" + "-car-x zen" + "book\n@DEV" + "ICES.md\n")[0].lower()

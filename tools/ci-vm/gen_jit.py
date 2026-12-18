@@ -91,7 +91,7 @@ def main() -> int:
         repo = next((r for r in repos() if waiting(r)), None)
         if repo is None:
             return 3
-        name = f"ci-vm-{time.strftime('%Y%m%d-%H%M%S')}"
+        name = f"ci-vm-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"  # pid: two instances (ci-vm-2) in one second differ
         cfg = call(
             f"/repos/{repo}/actions/runners/generate-jitconfig",
             "POST",
