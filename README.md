@@ -2,13 +2,15 @@
 
 # Coding Higher Mind — PG (PROMPT-GUARD) for Claude Code
 
+For developers who let AI agents write code: it stops a bad change before it ships. Start with [the skills only (1 minute)](#just-the-skills-1-minute) or [the whole system (5 minutes)](#install-the-whole-system-5-minutes).
+
 **Version v1.11.0 — last updated 2026-12-07.** 18 public releases since 1.0.0 (2026-09-12). Every system needs time to mature: this one is young, changes fast and is honest about its limits ([known limits](pg/known-limits.md)).
 
 **Quality gates, reviewer agents, routines and an anti-hallucination protocol for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and Claude Desktop — enforced by events, not by willpower.**
 
 The name comes from the author's other long project, a free guidebook on practical spirituality ([kamiljan.com](https://kamiljan.com)): practice over belief. A rule you *intend* to follow is a belief. A gate that fires on an event is a practice. This repository is the practice — the "higher mind" that sits above every coding session and refuses to let a good intention be the only safeguard.
 
-PG is the working system behind one person's software company: ~40 production repositories (SaaS for workshops, a marketplace, shops, rental systems, client sites) written almost entirely by AI coding agents, with a human owning the spec, the review and the deploy. It grew out of one audit finding: **every rule written as prose was broken at scale** (0 architecture decision records in 6 of 7 repos, changelog 105 commits behind, code review invoked in 2.5 % of sessions, 79 % of commits pushed straight to `main`). So the rules moved from prose into hooks, git gates, CI and reviewer agents with fresh context — and every gate got a test that proves it blocks its own case.
+PG is the working system behind one person's software work: code written mostly by AI coding agents, with a human owning the spec, the review and the deploy. It grew out of one audit finding: **every rule written as prose was broken at scale** (0 architecture decision records in 6 of 7 repos, changelog 105 commits behind, code review invoked in 2.5 % of sessions, 79 % of commits pushed straight to `main`). So the rules moved from prose into hooks, git gates, CI and reviewer agents with fresh context — and every gate got a test that proves it blocks its own case.
 
 This repository is that system, exported and sanitized so you can install it on your own machine in five minutes. A long-form description with diagrams lives at **[kamiljan.com/claude](https://kamiljan.com/claude)**.
 
